@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Epoch
+GenericName=Clock
+Comment=Alarms, timers and a stopwatch
+Exec=epoch
+Icon=mobi.wilson.Epoch
+Terminal=false
+Categories=GNOME;GTK;Utility;Clock;
+Keywords=alarm;timer;stopwatch;clock;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;

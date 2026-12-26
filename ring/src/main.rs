@@ -130,7 +130,7 @@ impl Ring {
                 self.what.set_text(&format!("{} is done", name("Timer")));
                 self.digits.set_markup(&format!("<span size=\"{}\">0:00</span>", 116 * 768));
                 self.about.set_text(&format!(
-                    "{}, over at {}",
+                    "{}, done at {}",
                     words::length(bell.length),
                     style.at(bell.at, &now.zone)
                 ));

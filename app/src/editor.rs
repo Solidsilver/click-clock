@@ -128,7 +128,10 @@ impl Editor {
     fn save(self: &Rc<Self>) {
         let now = self.app.client.now();
         let (alarm, at) = self.draft(&now);
-        let Some(at) = at else { return self.app.say("That time has passed") };
+        if at.is_none() {
+            return self.app.say("That time has passed");
+        }
+        let says = self.when.text();
         let command = match (&self.old, self.date.filter(|_| self.only.get())) {
             (Some(old), Some(date)) => Command::ChangeDay(old.id, date, (!self.skip.get()).then(|| self.time())),
             _ => Command::SaveAlarm(alarm),
@@ -137,7 +140,7 @@ impl Editor {
         glib::spawn_future_local(async move {
             if app.run(command).await {
                 app.nav.pop();
-                app.say(&format!("Rings in {}", words::wait_text(at - now.wall)))
+                app.say(&says)
             }
         });
     }
@@ -379,6 +382,7 @@ pub fn open(app: &Rc<App>, old: Option<Alarm>) {
     fixed.append(&editor.wheels);
     fixed.append(&editor.when);
     let (cancel, save) = (parts::big("Cancel", "", false), parts::big("Save", "", true));
+    cancel.set_hexpand(false);
     let buttons = line(8);
     buttons.set_margin_top(10);
     buttons.append(&cancel);
@@ -419,5 +423,5 @@ pub fn open(app: &Rc<App>, old: Option<Alarm>) {
             app.client.preview("")
         }
     });
-    app.nav.push(&page)
+    app.push(&page)
 }

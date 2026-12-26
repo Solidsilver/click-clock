@@ -166,5 +166,5 @@ pub fn open(app: &Rc<App>) {
     page.connect_showing(move |_| {
         keys.child_focus(gtk::DirectionType::TabForward);
     });
-    app.nav.push(&page)
+    app.push(&page)
 }

@@ -1,0 +1,18 @@
+[Unit]
+Description=Alarms and timers of Epoch
+PartOf=graphical-session.target
+After=graphical-session.target
+# However often it fails, it must be there when something is due.
+StartLimitIntervalSec=0
+
+[Service]
+Type=dbus
+BusName=mobi.wilson.Epoch.Daemon
+ExecStart=%h/.local/bin/epochd
+# To wake the phone.
+AmbientCapabilities=CAP_WAKE_ALARM
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=graphical-session.target

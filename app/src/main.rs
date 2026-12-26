@@ -81,6 +81,12 @@ impl App {
         self.toasts.add_toast(toast)
     }
 
+    /// Whatever was said was about the page before.
+    pub fn push(&self, page: &adw::NavigationPage) {
+        self.toasts.dismiss_all();
+        self.nav.push(page)
+    }
+
     fn tab(&self) -> String {
         self.pages.visible_child_name().unwrap_or_default().into()
     }

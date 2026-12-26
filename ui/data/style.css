@@ -78,7 +78,7 @@ window.epoch.ring { background: #000000; }
 .epoch.ring button.snooze .small { font-size: 17px; font-weight: 400; color: var(--mid); }
 
 .epoch .swatch { min-width: 48px; min-height: 48px; padding: 0; background: none; border-radius: 12px; }
-.epoch toast { background: var(--ink); color: var(--window-bg-color); }
+.epoch toast { margin-bottom: 146px; background: var(--ink); color: var(--window-bg-color); }
 
 .epoch .band { background: var(--lane); border-radius: 14px; }
 .epoch .colon { font-size: 46px; margin-bottom: 8px; }
@@ -87,5 +87,6 @@ window.epoch.ring { background: #000000; }
 .epoch.dark switch:checked > slider { background: #000000; }
 .epoch.dark switch:checked { background: var(--ink); }
 .epoch toggle-group separator { opacity: 0; }
-.epoch switch:not(:checked) { background: var(--well); }
+.epoch switch:not(:checked) { background: #c9ccd2; }
+.epoch.dark switch:not(:checked) { background: var(--well); }
 .epoch .section:first-child { margin-top: 4px; }
