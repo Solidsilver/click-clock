@@ -64,7 +64,11 @@ impl Deadline {
 
     /// The clock may have been set.
     pub(crate) fn follow_clock(&mut self, now: &Now) {
-        self.wall = now.wall + self.left(now)
+        let wall = now.wall + self.left(now);
+        // Both clocks are never read at exactly the same time.
+        if (wall - self.wall).abs() > SECOND / 2 {
+            self.wall = wall
+        }
     }
 
     /// The phone was restarted.

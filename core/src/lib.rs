@@ -12,3 +12,17 @@ pub use tick::{Due, EARLY, Event};
 pub use time::{Deadline, Now};
 
 pub use jiff;
+
+/// The sounds that Epoch makes itself: how they are kept, and their names. Any other sound is a path.
+pub const SOUNDS: [(&str, &str); 4] =
+    [("bell", "Slow bell"), ("marimba", "Marimba"), ("rise", "Rising"), ("beeps", "Beeps")];
+
+/// Where the service is on the session bus.
+pub mod bus {
+    pub const NAME: &str = "mobi.wilson.Epoch.Daemon";
+    pub const PATH: &str = "/mobi/wilson/Epoch/Daemon";
+    /// For Epoch's own windows. The state and the commands are JSON.
+    pub const CONTROL: &str = "mobi.wilson.Epoch.Control";
+    /// For other programs, like the clock on the dark screen.
+    pub const CLOCK: &str = "mobi.wilson.Epoch.Clock";
+}
