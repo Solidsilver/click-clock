@@ -58,7 +58,7 @@ impl Stopwatch {
 
     /// The lap that isn't over.
     pub fn lap(&self, now: &Now) -> i64 {
-        self.total(now) - self.laps.iter().sum::<i64>()
+        (self.total(now) - self.laps.iter().sum::<i64>()).max(0)
     }
 }
 
@@ -102,7 +102,8 @@ impl Default for Settings {
 }
 
 impl Settings {
-    pub(crate) fn limit(&mut self) {
+    /// To what makes sense, whoever wrote them.
+    pub fn limit(&mut self) {
         self.rise = self.rise.min(120);
         self.snooze = self.snooze.clamp(1, 60);
         self.give_up = self.give_up.clamp(1, 60);
@@ -156,6 +157,8 @@ pub struct State {
     pub checked: i64,
     /// Which start of the phone `Deadline::boot` belongs to.
     pub start: String,
+    /// Which start those belong to that were made before the phone knew the time.
+    pub unsure: String,
     /// Reminders that were given: which, of which alarm, and when that rings.
     pub noted: Vec<(Note, u32, i64)>,
 }
@@ -168,6 +171,8 @@ pub enum Command {
     /// None as the time: it doesn't ring that day. The usual time: as usual again.
     ChangeDay(u32, Date, Option<(i8, i8)>),
     DeleteAlarm(u32),
+    /// One that was deleted, as it was.
+    PutBack(Alarm),
     StartTimer(Used),
     PauseTimer(u32),
     ResumeTimer(u32),
@@ -191,9 +196,17 @@ pub enum Command {
 pub type Result<T = ()> = std::result::Result<T, &'static str>;
 
 const GONE: &str = "It is not there any more";
+const NO_TIME: &str = "The phone doesn’t know the time yet";
+/// Letters of a name, and laps. Nobody needs more, and it has to fit into a message.
+const NAME: usize = 100;
+const LAPS: usize = 999;
 /// How many lengths are remembered.
 const USED: usize = 6;
 pub const LONGEST: i64 = 100 * crate::time::HOUR - SECOND;
+
+fn short(name: &str) -> String {
+    name.trim().chars().take(NAME).collect()
+}
 
 impl State {
     pub fn new() -> Self {
@@ -238,7 +251,10 @@ impl State {
                 if !(0..24).contains(&hour) || !(0..60).contains(&minute) {
                     return Err("There is no such time");
                 }
-                alarm.name = alarm.name.trim().into();
+                if !alarm.repeats() && !now.is_known() {
+                    return Err(NO_TIME);
+                }
+                alarm.name = short(&alarm.name);
                 (alarm.rang, alarm.rang_on) = (0, None);
                 alarm.switch(true, now);
                 if alarm.id == 0 {
@@ -252,7 +268,11 @@ impl State {
                 }
             }
             Command::SwitchAlarm(id, on) => {
-                self.alarm_mut(id)?.switch(on, now);
+                let alarm = self.alarm_mut(id)?;
+                if on && !alarm.repeats() && !now.is_known() {
+                    return Err(NO_TIME);
+                }
+                alarm.switch(on, now);
                 if !on {
                     self.snoozed.retain(|bell| bell.kind != Kind::Alarm || bell.id != id)
                 }
@@ -267,6 +287,10 @@ impl State {
                 {
                     return Err("That time has passed");
                 }
+                if to.is_some() && alarm.rang_on == Some(date) {
+                    // It rang that day already, and is wanted once more.
+                    alarm.rang_on = None
+                }
                 alarm.on = true;
                 alarm.change = (to != Some(alarm.time)).then_some(Change { date, to })
             }
@@ -275,11 +299,18 @@ impl State {
                 self.alarms.retain(|alarm| alarm.id != id);
                 self.snoozed.retain(|bell| bell.kind != Kind::Alarm || bell.id != id)
             }
+            Command::PutBack(mut alarm) => {
+                if alarm.id == 0 || self.alarm(alarm.id).is_some() {
+                    alarm.id = self.free_id()
+                }
+                alarm.on &= alarm.next(now.wall, &now.zone).is_some();
+                self.alarms.push(alarm)
+            }
             Command::StartTimer(mut used) => {
                 if !(SECOND..=LONGEST).contains(&used.length) {
                     return Err("A timer lasts from a second to 99 hours");
                 }
-                used.name = used.name.trim().into();
+                used.name = short(&used.name);
                 self.start(used, now)
             }
             Command::PauseTimer(id) => {
@@ -292,7 +323,7 @@ impl State {
             }
             Command::ExtendTimer(id, by) => {
                 let timer = self.timer_mut(id)?;
-                let left = (timer.left(now) + by).clamp(SECOND, LONGEST);
+                let left = timer.left(now).saturating_add(by).clamp(SECOND, LONGEST);
                 timer.length = timer.length.max(left);
                 timer.run = if timer.is_paused() { Run::Paused(left) } else { Run::Until(Deadline::after(left, now)) }
             }
@@ -312,7 +343,7 @@ impl State {
                 self.stopwatch.since = None
             }
             Command::Lap => {
-                if self.stopwatch.since.is_some() {
+                if self.stopwatch.since.is_some() && self.stopwatch.laps.len() < LAPS {
                     let lap = self.stopwatch.lap(now);
                     self.stopwatch.laps.push(lap)
                 }

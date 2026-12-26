@@ -74,14 +74,17 @@ impl Wake {
         [&self.wake, &self.calm, &self.jump].map(|timer| timer.0.as_raw_fd())
     }
 
-    /// Call when one of them has something to read.
-    pub fn read(&self) {
+    /// Call when one of them has something to read. Whether the clock was set.
+    pub fn read(&self) -> bool {
+        let mut set = false;
         for timer in [&self.wake, &self.calm, &self.jump] {
             let read = (&timer.0).read(&mut [0; 8]);
             if read.is_err_and(|e| e.raw_os_error() == Some(libc::ECANCELED)) {
                 println!("the clock was set");
-                self.watch_clock()
+                self.watch_clock();
+                set = true
             }
         }
+        set
     }
 }

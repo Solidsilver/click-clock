@@ -423,3 +423,63 @@ fn how_times_are_said() {
     );
     assert_eq!(words::repeats(Days(0b1010)), "Tue, Thu");
 }
+
+#[test]
+fn a_timer_from_before_the_time_is_known() {
+    let mut phone = Phone::new("2026-12-28T06:00");
+    phone.run(Command::StartTimer(Used { name: "Old".into(), length: 20 * MINUTE }));
+    let known = phone.now.wall;
+    phone.now = Now { wall: 1000, boot: 1000, start: "two".into(), zone: phone.now.zone.clone() };
+    phone.tick();
+    let once = Alarm { time: (7, 0), ..Alarm::default() };
+    assert!(phone.state.run(Command::SaveAlarm(once), &phone.now).is_err());
+    phone.log.clear();
+    phone.run(Command::StartTimer(Used { name: "Short".into(), length: MINUTE }));
+    phone.run(Command::StartTimer(Used { name: "New".into(), length: 10 * MINUTE }));
+    phone.run(Command::StartWatch);
+    assert_eq!(phone.state.due(&phone.now).wake, Some(MINUTE - EARLY));
+    phone.pass(MINUTE);
+    phone.tick();
+    assert_eq!(phone.state.ringing[0].name, "Short");
+    phone.run(Command::Stop);
+    // Now it finds out.
+    phone.now.wall = known + 5 * MINUTE;
+    phone.tick();
+    assert_eq!(phone.state.stopwatch.total(&phone.now), MINUTE);
+    phone.log.clear();
+    phone.until("2026-12-28T06:30");
+    assert_eq!(
+        phone.log,
+        ["Mon 06:14 rings New", "Mon 06:20 rings Old", "Mon 06:24 missed New", "Mon 06:30 missed Old"]
+    );
+}
+
+#[test]
+fn another_time_after_it_rang() {
+    let mut phone = Phone::new("2026-12-28T06:00");
+    let id = phone.alarm("Work", (6, 45), Days::WORK);
+    phone.until("2026-12-28T06:46");
+    phone.run(Command::Stop);
+    phone.run(Command::ChangeDay(id, phone.now.today(), Some((7, 30))));
+    phone.log.clear();
+    phone.until("2026-12-28T07:31");
+    assert_eq!(phone.log, ["Mon 07:00 notice Work", "Mon 07:30 rings Work"]);
+    phone.run(Command::Stop);
+    assert!(phone.state.run(Command::ChangeDay(id, phone.now.today(), Some((99, 0))), &phone.now).is_err());
+}
+
+#[test]
+fn a_deleted_one_comes_back_as_it_was() {
+    let mut phone = Phone::new("2026-12-28T06:00");
+    let id = phone.alarm("Work", (6, 45), Days::WORK);
+    let tomorrow = phone.now.today().tomorrow().unwrap();
+    phone.run(Command::ChangeDay(id, tomorrow, None));
+    let off = phone.alarm("Off", (9, 0), Days(0));
+    phone.run(Command::SwitchAlarm(off, false));
+    for id in [id, off] {
+        let old = phone.state.alarm(id).unwrap().clone();
+        phone.run(Command::DeleteAlarm(id));
+        phone.run(Command::PutBack(old.clone()));
+        assert_eq!(phone.state.alarm(id), Some(&old));
+    }
+}

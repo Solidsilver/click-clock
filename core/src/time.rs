@@ -1,5 +1,9 @@
 //! What time it is, as given by whoever uses this crate.
-use jiff::{Timestamp, Zoned, civil::Date, tz::TimeZone};
+use jiff::{
+    Timestamp, Zoned,
+    civil::{Date, Time},
+    tz::TimeZone,
+};
 use serde::{Deserialize, Serialize};
 
 pub const SECOND: i64 = 1000;
@@ -41,7 +45,7 @@ pub fn local(wall: i64, zone: &TimeZone) -> Zoned {
 
 /// A time that doesn't exist because the clock goes forward is as much later, and of two the first counts.
 pub fn moment(date: Date, (hour, minute): (i8, i8), zone: &TimeZone) -> Option<i64> {
-    let at = date.at(hour, minute, 0, 0).to_zoned(zone.clone()).ok()?;
+    let at = date.to_datetime(Time::new(hour, minute, 0, 0).ok()?).to_zoned(zone.clone()).ok()?;
     Some(at.timestamp().as_millisecond())
 }
 
@@ -56,6 +60,11 @@ pub struct Deadline {
 impl Deadline {
     pub fn after(wait: i64, now: &Now) -> Self {
         Self { boot: now.boot + wait, wall: now.wall + wait }
+    }
+
+    /// Not when it was made before the phone knew the time. Then only `boot` means something.
+    pub(crate) fn has_wall(&self) -> bool {
+        self.wall >= KNOWN
     }
 
     pub fn left(&self, now: &Now) -> i64 {

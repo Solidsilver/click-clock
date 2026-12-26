@@ -26,6 +26,8 @@ struct Editor {
     /// It is about that day alone.
     only: Cell<bool>,
     skip: Cell<bool>,
+    /// The time on the side that isn't shown: of that day, or of every time.
+    other: Cell<Option<(i8, i8)>>,
     twelve: bool,
     hour: Wheel,
     minute: Wheel,
@@ -146,22 +148,6 @@ impl Editor {
     }
 }
 
-/// Puts a deleted alarm back.
-async fn restore(app: &App, old: Alarm) {
-    let mut new = old.clone();
-    new.id = 0;
-    if !app.run(Command::SaveAlarm(new)).await {
-        return;
-    }
-    // The service told about it before it answered.
-    let Some(id) = app.client.state().and_then(|state| state.alarms.iter().map(|alarm| alarm.id).max()) else { return };
-    if !old.on {
-        app.run(Command::SwitchAlarm(id, false)).await;
-    } else if let Some(change) = old.change {
-        app.run(Command::ChangeDay(id, change.date, change.to)).await;
-    }
-}
-
 fn delete(app: &Rc<App>, old: Alarm) {
     let app = app.clone();
     glib::spawn_future_local(async move {
@@ -171,10 +157,7 @@ fn delete(app: &Rc<App>, old: Alarm) {
         app.nav.pop();
         let toast = adw::Toast::builder().title("Alarm deleted").button_label("Undo").build();
         let undo = app.clone();
-        toast.connect_button_clicked(move |_| {
-            let (app, old) = (undo.clone(), old.clone());
-            glib::spawn_future_local(async move { restore(&app, old).await });
-        });
+        toast.connect_button_clicked(move |_| undo.send(Command::PutBack(old.clone())));
         app.toast(toast)
     });
 }
@@ -241,6 +224,7 @@ pub fn open(app: &Rc<App>, old: Option<Alarm>) {
         date: next.map(|(date, _)| date),
         only: Cell::new(change.is_some()),
         skip: Cell::new(change.is_some_and(|change| change.to.is_none())),
+        other: Cell::new(change.map(|_| alarm.time)),
         twelve,
         hour: hour_wheel,
         minute: minute_wheel,
@@ -365,11 +349,9 @@ pub fn open(app: &Rc<App>, old: Option<Alarm>) {
             let Some(editor) = weak.upgrade() else { return };
             editor.only.set(n == 0);
             shown.set_visible_child_name(if n == 0 { "once" } else { "always" });
-            // The time of the one day isn't that of the others.
-            if n == 1
-                && let Some(old) = editor.old.as_ref().filter(|_| change.is_some())
-            {
-                editor.set_time(old.time)
+            // The time of the one day isn't that of the others. At first it is what was just turned to.
+            if let Some(time) = editor.other.replace(Some(editor.time())) {
+                editor.set_time(time)
             }
             editor.turnable();
             editor.show()
@@ -406,14 +388,6 @@ pub fn open(app: &Rc<App>, old: Option<Alarm>) {
     // The page keeps the editor, and this button goes with the page.
     let own = editor.clone();
     save.connect_clicked(move |_| own.save());
-    let weak = Rc::downgrade(&editor);
-    glib::timeout_add_seconds_local(5, move || match weak.upgrade() {
-        Some(editor) => {
-            editor.show();
-            glib::ControlFlow::Continue
-        }
-        None => glib::ControlFlow::Break,
-    });
     page.connect_showing(move |_| {
         save.grab_focus();
     });
@@ -423,5 +397,10 @@ pub fn open(app: &Rc<App>, old: Option<Alarm>) {
             app.client.preview("")
         }
     });
-    app.push(&page)
+    let weak = Rc::downgrade(&editor);
+    app.push(&page, move || {
+        if let Some(editor) = weak.upgrade() {
+            editor.show()
+        }
+    })
 }

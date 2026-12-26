@@ -62,6 +62,10 @@ struct Service {
     screen: Option<Child>,
     /// The ringing screen ended although something rings.
     screen_failed: bool,
+    /// Only the feedback service makes a sound now.
+    sound_failed: bool,
+    /// It was told that the state can't be saved.
+    unsaved: bool,
     calls: Option<glib::SourceId>,
     told: HashMap<&'static str, Variant>,
     /// What the windows were told last.
@@ -132,7 +136,10 @@ impl Service {
                 let day = words::day(epoch_core::time::local(bell.at, &now.zone).date(), now);
                 let at = style.at(bell.at, &now.zone);
                 let body = if day == "today" { format!("At {at}") } else { format!("On {day} at {at}") };
-                self.notes.show(About::Missed, &Text { title: &title, body: &body, buttons: &[] })
+                self.notes.show(
+                    About::Missed(bell.kind, bell.id, bell.at),
+                    &Text { title: &title, body: &body, buttons: &[] },
+                )
             }
             Event::Notice { alarm, name, ring } => {
                 let title = format!("{} at {}", called(name, "Alarm"), style.at(ring.at, &now.zone));
@@ -172,8 +179,35 @@ impl Service {
         self.notes.show(About::Ringing, &text)
     }
 
+    /// As it should be while something rings.
+    fn vibrate(&mut self) {
+        if self.sound_failed || self.state.settings.vibrate {
+            self.phone.vibrate(self.sound_failed)
+        } else {
+            self.phone.still()
+        }
+    }
+
+    fn save(&mut self, state: &State) {
+        match self.store.save(state) {
+            Ok(()) => {
+                if std::mem::take(&mut self.unsaved) {
+                    self.notes.close(|about| *about == About::Trouble)
+                }
+            }
+            Err(e) => {
+                if !std::mem::replace(&mut self.unsaved, true) {
+                    let body = format!("{e}. After a restart, the last changes would be gone.");
+                    let text = Text { title: "Alarms can’t be saved", body: &body, buttons: &[] };
+                    self.notes.show(About::Trouble, &text)
+                }
+            }
+        }
+    }
+
     fn silence(&mut self) {
         self.player = None;
+        self.sound_failed = false;
         self.phone.still();
         for source in [self.hushed.take(), self.calls.take()].into_iter().flatten() {
             source.remove()
@@ -184,20 +218,23 @@ impl Service {
 /// Starts the ringing screen. It shows what rings by itself, and ends when nothing does.
 fn open_screen(shared: &Shared) {
     let mut service = shared.borrow_mut();
-    if service.screen_failed
-        || service.screen.as_mut().is_some_and(|child| child.try_wait().is_ok_and(|end| end.is_none()))
-    {
+    if service.screen_failed || service.screen.is_some() {
         return;
     }
     let program = std::env::current_exe().map(|exe| exe.with_file_name("epoch-ring"));
     match program.and_then(|program| std::process::Command::new(program).spawn()) {
         Ok(child) => {
-            let pid = glib::Pid(child.id() as _);
+            let id = child.id();
+            let pid = glib::Pid(id as _);
             service.screen = Some(child);
             drop(service);
             let shared = shared.clone();
             glib::child_watch_add_local(pid, move |_, code| {
                 let mut service = shared.borrow_mut();
+                if service.screen.as_ref().is_none_or(|child| child.id() != id) {
+                    // It was sent away.
+                    return;
+                }
                 service.screen = None;
                 if service.bell.is_some() {
                     eprintln!("the ringing screen ended: {code}");
@@ -257,9 +294,7 @@ fn play(shared: &Shared, bell: &Bell) {
     let play = Play { sound: bell.sound.clone(), rise, headphones: settings.headphones, preview: false };
     let call = service.phone.in_call();
     service.player = Some(Player::new(play, call, sender));
-    if settings.vibrate {
-        service.phone.vibrate(false)
-    }
+    service.vibrate();
     let weak = Rc::downgrade(shared);
     service.calls = Some(glib::timeout_add_seconds_local(2, move || {
         let Some(shared) = weak.upgrade() else { return ControlFlow::Break };
@@ -272,7 +307,6 @@ fn play(shared: &Shared, bell: &Bell) {
     drop(service);
     let weak = Rc::downgrade(shared);
     glib::spawn_future_local(async move {
-        let mut failed = false;
         loop {
             let news = heard.recv().await;
             let Some(shared) = weak.upgrade() else { return };
@@ -282,13 +316,15 @@ fn play(shared: &Shared, bell: &Bell) {
             match news {
                 Ok(Heard::VolumeKey) => run(&shared, Command::Snooze),
                 other => {
+                    let failed = !matches!(other, Ok(Heard::Playing));
                     let ended = other.is_err();
                     if let Ok(Heard::Failed(e)) = other {
                         eprintln!("sound: {e}")
                     }
-                    if !std::mem::replace(&mut failed, true) {
+                    let mut service = shared.borrow_mut();
+                    if std::mem::replace(&mut service.sound_failed, failed) != failed && service.hushed.is_none() {
                         // The sound of the feedback service, better than none.
-                        shared.borrow_mut().phone.vibrate(true)
+                        service.vibrate()
                     }
                     if ended {
                         return;
@@ -313,6 +349,13 @@ fn follow(shared: &Shared, events: &[Event]) {
         (new, old) => new.is_some() != old.is_some(),
     };
     if new {
+        if service.bell.is_none()
+            && !service.fills_screen()
+            && let Some(mut early) = service.screen.take()
+        {
+            // The phone was unlocked in the last moment. A banner is enough then.
+            let _ = early.kill();
+        }
         service.bell = bell.clone();
         if bell.is_none() {
             let weak = Rc::downgrade(shared);
@@ -330,6 +373,8 @@ fn follow(shared: &Shared, events: &[Event]) {
             service.notes.close(|about| *about == About::Ringing)
         }
     }
+    // Others may want to keep the phone awake as well, so before all that takes time.
+    service.tell(&now);
     for event in events {
         service.remind(event, &now)
     }
@@ -338,9 +383,9 @@ fn follow(shared: &Shared, events: &[Event]) {
         About::Ahead(alarm, at) | About::Bedtime(alarm, at) => !state.is_ahead(*alarm, *at, &now),
         _ => false,
     });
-    service.store.save(&state);
-    service.tell(&now);
-    let due = state.due(&now);
+    service.save(&state);
+    // All that took a moment, and a timer that starts from an old one would be late.
+    let due = state.due(&service.clock.now());
     service.wake.set(due);
     let ready = near && service.fills_screen();
     drop(service);
@@ -404,8 +449,8 @@ fn screen_changed(shared: &Shared, dark: bool) {
         if let Some(player) = &service.player {
             player.hush(false)
         }
-        if service.bell.is_some() && service.state.settings.vibrate {
-            service.phone.vibrate(false)
+        if service.bell.is_some() {
+            service.vibrate()
         }
         drop(service);
         display(&shared)
@@ -437,8 +482,9 @@ fn answered(shared: &Shared, id: u32, button: Option<String>) {
         }
         (Some(about), Some("default")) => {
             let program = std::env::current_exe().map(|exe| exe.with_file_name("epoch"));
-            if let Err(e) = program.and_then(|program| std::process::Command::new(program).spawn()) {
-                eprintln!("epoch: {e}")
+            match program.and_then(|program| std::process::Command::new(program).spawn()) {
+                Ok(child) => drop(glib::child_watch_add_local(glib::Pid(child.id() as _), |_, _| {})),
+                Err(e) => eprintln!("epoch: {e}"),
             }
             if about == About::Ringing {
                 shared.borrow_mut().banner()
@@ -528,6 +574,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         since: Instant::now(),
         screen: None,
         screen_failed: false,
+        sound_failed: false,
+        unsaved: false,
         calls: None,
         told: HashMap::new(),
         sent: String::new(),
@@ -536,7 +584,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for fd in shared.borrow().wake.fds() {
         let shared = shared.clone();
         glib_unix::unix_fd_add_local(fd, glib::IOCondition::IN | glib::IOCondition::ERR, move |_, _| {
-            shared.borrow().wake.read();
+            if shared.borrow().wake.read() {
+                // The windows have to look at the clock again.
+                shared.borrow_mut().sent.clear()
+            }
             tick(&shared);
             ControlFlow::Continue
         });
@@ -547,25 +598,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         service.phone.watch_screen(move |dark| screen_changed(&screen, dark)),
         service.phone.watch_zone(move || {
             zone.borrow_mut().clock.read_zone();
+            zone.borrow_mut().sent.clear();
             tick(&zone)
         }),
         service.notes.watch(move |id, button| answered(&answer, id, button)),
     );
     drop(service);
     // Only now, as whoever waits for the name wants everything to be there.
-    let quit = main.clone();
+    let (quit, start) = (main.clone(), shared.clone());
     let flags = gio::BusNameOwnerFlags::NONE;
     let _name = gio::bus_own_name_on_connection(
         &session,
         bus::NAME,
         flags,
-        |_, _| {},
+        // Not before, or two of them could ring.
+        move |_, _| {
+            tick(&start);
+            if start.borrow().bell.is_none() {
+                std::thread::spawn(player::put_back);
+            }
+        },
         move |_, name| {
             eprintln!("{name} is taken");
             quit.quit()
         },
     );
-    tick(&shared);
     main.run();
     Ok(())
 }

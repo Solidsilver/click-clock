@@ -78,6 +78,10 @@ fn own(name: &str) -> Vec<f32> {
 }
 
 fn read(path: &Path) -> Result<Sound, Error> {
+    // A pipe would keep it waiting, and nothing would ring.
+    if !std::fs::metadata(path)?.is_file() {
+        return Err(Error::Unsupported("not a file"));
+    }
     let file = MediaSourceStream::new(Box::new(File::open(path)?), Default::default());
     let mut hint = Hint::new();
     if let Some(kind) = path.extension().and_then(|kind| kind.to_str()) {
@@ -97,18 +101,27 @@ fn read(path: &Path) -> Result<Sound, Error> {
         }
         let Ok(decoded) = decoder.decode(&packet) else { continue };
         let spec = *decoded.spec();
+        let channels = spec.channels.count();
+        if channels == 0 || !(4000..=192_000).contains(&spec.rate) {
+            return Err(Error::Unsupported("not a usual sound"));
+        }
+        if !sound.samples.is_empty() && spec.rate != sound.rate {
+            break;
+        }
         sound.rate = spec.rate;
         let room = decoded.capacity() as u64;
-        if buffer.as_ref().is_none_or(|buffer| (buffer.capacity() as u64) < room * spec.channels.count() as u64) {
+        if buffer.as_ref().is_none_or(|buffer| (buffer.capacity() as u64) < room * channels as u64) {
             buffer = Some(SampleBuffer::new(room, spec))
         }
         let buffer = buffer.as_mut().unwrap();
         buffer.copy_interleaved_ref(decoded);
-        let channels = spec.channels.count();
         sound.samples.extend(buffer.samples().chunks(channels).map(|all| all.iter().sum::<f32>() / channels as f32));
         if sound.samples.len() > LONGEST * spec.rate as usize {
             break;
         }
+    }
+    if sound.samples.iter().any(|sample| !sample.is_finite()) {
+        return Err(Error::Unsupported("broken"));
     }
     // A silent file would be an alarm that never rings.
     let peak = sound.samples.iter().fold(0_f32, |peak, sample| peak.max(sample.abs()));

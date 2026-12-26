@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 stage=$(mktemp -d); trap 'rm -rf "$stage"' EXIT
 cp target/phone/release/epoch target/phone/release/epochd target/phone/release/epoch-ring target/phone/lib/libgtk4-layer-shell.so.0 "$stage"
 cp -R pkg/. "$stage"
-COPYFILE_DISABLE=1 tar --no-xattrs -cf "$stage.tar" -C "$stage" . ; mv "$stage.tar" "$stage/all.tar"
+COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C "$stage" . |
 ssh -o ConnectTimeout=10 -o BatchMode=yes -o HostKeyAlias=wilson "user@${1:-wilson}" 'set -eu
 bin=$HOME/.local/bin
 share=$HOME/.local/share
@@ -71,4 +71,4 @@ trap "rm -rf \"$stage\"" EXIT
 if journalctl --user -u epochd.service --since "-10s" --no-pager 2>/dev/null | grep -q "wake the phone"; then
   echo "WARNING: Epoch runs, but it may not wake the phone from sleep: CAP_WAKE_ALARM is missing." >&2
 fi
-echo "Epoch is installed, and its service runs."' < "$stage/all.tar"
+echo "Epoch is installed, and its service runs."'

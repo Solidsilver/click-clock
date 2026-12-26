@@ -144,6 +144,6 @@ impl Page {
                 None => row.show(n + 1, "", lap, longest.max(lap), false),
             }
         }
-        if runs { 100 - total % 100 + 2 } else { 1000 }
+        if runs { 100 - total % 100 + 2 } else { 60_000 }
     }
 }

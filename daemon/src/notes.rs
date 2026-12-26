@@ -1,4 +1,5 @@
 //! Notifications.
+use epoch_core::Kind;
 use gio::{Cancellable, DBusCallFlags as Flags, DBusConnection, prelude::*};
 use glib::{Variant, VariantDict};
 
@@ -12,7 +13,10 @@ pub enum About {
     /// The alarm, and when it rings.
     Ahead(u32, i64),
     Bedtime(u32, i64),
-    Missed,
+    /// Which, and when it was due.
+    Missed(Kind, u32, i64),
+    /// The state can't be saved.
+    Trouble,
 }
 
 pub struct Notes {

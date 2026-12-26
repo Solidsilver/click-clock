@@ -11,7 +11,11 @@ use epoch_ui::{
 };
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 use slide::Slide;
-use std::{cell::Cell, rc::Rc, time::Duration};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+    time::Duration,
+};
 
 struct Ring {
     window: gtk::Window,
@@ -22,6 +26,8 @@ struct Ring {
     snooze: gtk::Label,
     until: gtk::Label,
     slide: Slide,
+    /// What it shows: a slide only counts for that.
+    shown: RefCell<Option<(Kind, u32, i64, u16)>>,
     /// It took the answer, and waits for the service.
     answered: Cell<bool>,
     main: glib::MainLoop,
@@ -76,6 +82,7 @@ impl Ring {
             snooze,
             until,
             slide,
+            shown: RefCell::default(),
             answered: Cell::new(false),
             main,
         });
@@ -149,6 +156,10 @@ impl Ring {
         };
         match state.ringing.first() {
             Some(bell) => {
+                let shown = Some((bell.kind, bell.id, bell.at, bell.again));
+                if self.shown.replace(shown) != shown {
+                    self.slide.back()
+                }
                 self.show(bell, &state.settings);
                 if !self.window.is_visible() {
                     self.window.present()

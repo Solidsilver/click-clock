@@ -167,6 +167,7 @@ dependencies = [
  "glib-unix",
  "libc",
  "libpulse-binding",
+ "serde",
  "serde_json",
  "symphonia",
 ]

@@ -45,6 +45,8 @@ pub struct App {
     rings: gtk::Label,
     snooze: gtk::Button,
     timer: RefCell<Option<glib::SourceId>>,
+    /// Looks at the clock for the page above the tabs, if there is one.
+    above: RefCell<Option<Box<dyn Fn()>>>,
     alarms: OnceCell<alarms::Page>,
     timers: OnceCell<timers::Page>,
     watch: OnceCell<watch::Page>,
@@ -82,9 +84,11 @@ impl App {
     }
 
     /// Whatever was said was about the page before.
-    pub fn push(&self, page: &adw::NavigationPage) {
+    pub fn push(self: &Rc<Self>, page: &adw::NavigationPage, look: impl Fn() + 'static) {
         self.toasts.dismiss_all();
-        self.nav.push(page)
+        self.above.replace(Some(Box::new(look)));
+        self.nav.push(page);
+        self.beat()
     }
 
     fn tab(&self) -> String {
@@ -130,6 +134,9 @@ impl App {
         if self.window.is_suspended() {
             return;
         }
+        if let Some(look) = &*self.above.borrow() {
+            look()
+        }
         let Some(state) = self.client.state() else { return };
         let now = self.client.now();
         let quiet = state.ringing.is_empty();
@@ -138,7 +145,8 @@ impl App {
             "watch" => self.watch.get().map(|page| page.show(self, &state, &now, quiet)),
             _ => self.alarms.get().map(|page| page.show(self, &state, &now, quiet)),
         };
-        let wait = wait.unwrap_or(1000).clamp(20, 1000) as u64;
+        // Under another page, the tabs only have to be right when they come back.
+        let wait = if self.above.borrow().is_some() { 1000 } else { wait.unwrap_or(1000).clamp(20, 61_000) as u64 };
         let app = Rc::downgrade(self);
         let timer = glib::timeout_add_local_once(Duration::from_millis(wait), move || {
             if let Some(app) = app.upgrade() {
@@ -233,6 +241,7 @@ fn build(program: &adw::Application) {
         rings,
         snooze,
         timer: RefCell::default(),
+        above: RefCell::default(),
         alarms: OnceCell::new(),
         timers: OnceCell::new(),
         watch: OnceCell::new(),
@@ -283,6 +292,11 @@ fn build(program: &adw::Application) {
     app.toasts.set_child(Some(&app.whole));
     app.window.set_content(Some(&app.toasts));
 
+    let back = app.clone();
+    app.nav.connect_popped(move |_, _| {
+        back.above.take();
+        back.beat()
+    });
     let changed = app.clone();
     app.client.start(move || changed.update());
     let manager = adw::StyleManager::default();

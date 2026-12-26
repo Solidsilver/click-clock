@@ -234,7 +234,8 @@ impl Page {
         if self.drawn.replace(now.wall / 60_000) != now.wall / 60_000 {
             self.strip.queue_draw()
         }
-        1000 - now.wall % 1000 + 5
+        // Snoozed ones don't ring on a full minute.
+        if snoozed.is_some() { 1000 } else { 60_000 - now.wall % 60_000 + 505 }
     }
 
     fn rows(&self, app: &Rc<App>, state: &State, now: &Now) {

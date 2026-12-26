@@ -194,7 +194,7 @@ impl Page {
         parts::set(&self.again, if rows.is_empty() { "Used before" } else { "Start again" });
         self.chips(app, &state.used);
         let next = state.timers.iter().filter(|timer| !timer.is_paused()).map(|timer| timer.left(now) % 1000);
-        next.min().map_or(1000, |ms| ms + 5)
+        next.min().map_or(60_000, |ms| ms + 5)
     }
 
     fn chips(&self, app: &Rc<App>, used: &[Used]) {

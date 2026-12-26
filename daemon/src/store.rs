@@ -9,12 +9,15 @@ use std::{
 pub struct Store {
     path: PathBuf,
     kept: State,
+    /// Whether the file is one that can be read. A broken one must not replace the older copy.
+    good: bool,
 }
 
 impl Store {
     pub fn open() -> (Self, State) {
         let path = glib::user_state_dir().join("epoch/state.json");
         let old = path.with_extension("old");
+        let good = fs::read(&path).is_ok_and(|text| serde_json::from_slice::<State>(&text).is_ok());
         let state = [&path, &old].into_iter().find_map(|path| {
             let text = fs::read(path).map_err(|e| (e.kind() != io::ErrorKind::NotFound).then(|| e.to_string()));
             let state = text.and_then(|text| serde_json::from_slice(&text).map_err(|e| Some(e.to_string())));
@@ -28,8 +31,9 @@ impl Store {
                 })
                 .ok()
         });
-        let state = state.unwrap_or_else(State::new);
-        (Self { path, kept: State::default() }, state)
+        let mut state: State = state.unwrap_or_else(State::new);
+        state.settings.limit();
+        (Self { path, kept: State::default(), good }, state)
     }
 
     fn write(&self, state: &State) -> io::Result<()> {
@@ -41,22 +45,30 @@ impl Store {
         file.sync_all()?;
         // A copy, so that there is a good one at every moment.
         let old = self.path.with_extension("old");
-        let _ = fs::remove_file(&old);
-        let _ = fs::hard_link(&self.path, &old);
+        if self.good {
+            let _ = fs::remove_file(&old);
+            let _ = fs::hard_link(&self.path, &old);
+        }
         fs::rename(&new, &self.path)?;
         File::open(folder)?.sync_all()
     }
 
     /// Only if something changed. How far it looked isn't worth a write: alarms know themselves when they rang.
-    pub fn save(&mut self, state: &State) {
+    pub fn save(&mut self, state: &State) -> io::Result<()> {
         if (State { checked: self.kept.checked, ..state.clone() }) == self.kept {
-            return;
+            return Ok(());
         }
         self.kept = state.clone();
-        if let Err(e) = self.write(state) {
-            eprintln!("{}: {e}", self.path.display());
-            // Tried again next time.
-            self.kept = State::default()
+        let done = self.write(state);
+        match &done {
+            Ok(()) => self.good = true,
+            Err(e) => {
+                eprintln!("{}: {e}", self.path.display());
+                let _ = fs::remove_file(self.path.with_extension("new"));
+                // Tried again next time.
+                self.kept = State::default()
+            }
         }
+        done
     }
 }

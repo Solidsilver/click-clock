@@ -45,12 +45,25 @@ fn sooner(due: &mut Option<i64>, wait: i64) {
 impl State {
     /// After a restart of the phone, only the time of day still means something. So it has to be known first.
     fn resume(&mut self, now: &Now) {
-        if self.start != now.start {
+        if self.unsure != now.start {
+            self.unsure = now.start.clone();
+            // From an earlier start that never knew the time. Nobody knows how long ago that was.
+            for deadline in self.deadlines().filter(|deadline| !deadline.has_wall()) {
+                deadline.boot = now.boot
+            }
+        }
+        if now.is_known() && self.start != now.start {
             self.start = now.start.clone();
-            for deadline in self.deadlines() {
+            for deadline in self.deadlines().filter(|deadline| deadline.has_wall()) {
                 deadline.follow_wall(now)
             }
         }
+    }
+
+    /// Whether what is left of a deadline can be told: always, but for older ones while the time isn't known.
+    fn counts(&self, now: &Now) -> impl Fn(&Deadline) -> bool + use<> {
+        let same = self.start == now.start;
+        move |deadline| same || !deadline.has_wall()
     }
 
     fn deadlines(&mut self) -> impl Iterator<Item = &mut Deadline> {
@@ -65,10 +78,13 @@ impl State {
     /// Call it when something is due, after every command, and when the clock or the time zone was changed.
     pub fn tick(&mut self, now: &Now) -> Vec<Event> {
         let mut events = vec![];
+        self.resume(now);
         if !now.is_known() {
+            // Timers don't need the time of day.
+            self.end_ringing(now, &mut events);
+            self.ring_others(now, &mut events);
             return events;
         }
-        self.resume(now);
         for deadline in self.deadlines() {
             deadline.follow_clock(now)
         }
@@ -96,7 +112,8 @@ impl State {
     }
 
     fn end_ringing(&mut self, now: &Now, events: &mut Vec<Event>) {
-        let (over, ringing) = self.ringing.drain(..).partition(|bell| bell.until.left(now) <= 0);
+        let counts = self.counts(now);
+        let (over, ringing) = self.ringing.drain(..).partition(|bell| counts(&bell.until) && bell.until.left(now) <= 0);
         self.ringing = ringing;
         for mut bell in Vec::<Bell>::into_iter(over) {
             if bell.kind == Kind::Alarm && bell.again < self.settings.again {
@@ -169,7 +186,8 @@ impl State {
     }
 
     fn ring_others(&mut self, now: &Now, events: &mut Vec<Event>) {
-        let (due, snoozed) = self.snoozed.drain(..).partition(|bell| bell.until.left(now) <= 0);
+        let counts = self.counts(now);
+        let (due, snoozed) = self.snoozed.drain(..).partition(|bell| counts(&bell.until) && bell.until.left(now) <= 0);
         self.snoozed = snoozed;
         for bell in Vec::<Bell>::into_iter(due) {
             let late = -bell.until.left(now);
@@ -177,7 +195,7 @@ impl State {
         }
         let mut due = vec![];
         self.timers.retain(|timer| match timer.run {
-            Run::Until(end) if end.left(now) <= 0 => {
+            Run::Until(end) if counts(&end) && end.left(now) <= 0 => {
                 due.push(Bell {
                     kind: Kind::Timer,
                     id: timer.id,
@@ -252,19 +270,17 @@ impl State {
 
     pub fn due(&self, now: &Now) -> Due {
         let mut due = Due::default();
-        if !now.is_known() {
-            // The change of the clock is noticed, but a wrong clock must not stop a timer for good.
-            due.calm = Some(MINUTE);
-            return due;
-        }
-        let alarms = self.alarms.iter().filter_map(|alarm| Some(alarm.next(now.wall, &now.zone)?.at - now.wall));
-        let timers = self.timers.iter().filter(|timer| !timer.is_paused()).map(|timer| timer.left(now));
-        let snoozed = self.snoozed.iter().map(|bell| bell.until.left(now));
-        for wait in alarms.chain(timers).chain(snoozed) {
+        for wait in self.waits(now) {
             sooner(&mut due.wake, if wait > EARLY { wait - EARLY } else { wait })
         }
-        for bell in &self.ringing {
+        let counts = self.counts(now);
+        for bell in self.ringing.iter().filter(|bell| counts(&bell.until)) {
             sooner(&mut due.wake, bell.until.left(now))
+        }
+        if !now.is_known() {
+            // The change of the clock is noticed, but better to look now and then.
+            due.calm = Some(MINUTE);
+            return due;
         }
         for (note, _, at, _) in self.notes(now) {
             sooner(if note == Note::Bedtime { &mut due.wake } else { &mut due.calm }, at - now.wall)
@@ -274,8 +290,20 @@ impl State {
 
     /// Whether something rings, or will in a moment. The phone must not sleep then.
     pub fn is_near(&self, now: &Now) -> bool {
-        let alarm = self.next_alarm(now).map(|(at, _)| at - now.wall);
-        let timers = self.timers.iter().filter(|timer| !timer.is_paused()).map(|timer| timer.left(now));
-        !self.ringing.is_empty() || timers.chain(alarm).any(|wait| wait <= EARLY)
+        // A bit more than `EARLY`: during a long sleep, the two clocks don't go exactly alike.
+        !self.ringing.is_empty() || self.waits(now).any(|wait| wait <= EARLY + 2 * SECOND)
+    }
+
+    /// How long until each thing rings.
+    fn waits(&self, now: &Now) -> impl Iterator<Item = i64> {
+        let known = now.is_known();
+        let alarms = self.alarms.iter().filter(move |_| known);
+        let alarms = alarms.filter_map(|alarm| Some(alarm.next(now.wall, &now.zone)?.at - now.wall));
+        let timers = self.timers.iter().filter_map(|timer| match timer.run {
+            Run::Until(end) => Some(end),
+            Run::Paused(_) => None,
+        });
+        let ends = timers.chain(self.snoozed.iter().map(|bell| bell.until)).filter(self.counts(now));
+        alarms.chain(ends.map(|end| end.left(now)))
     }
 }

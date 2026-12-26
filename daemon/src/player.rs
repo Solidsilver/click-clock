@@ -13,10 +13,16 @@ use libpulse_binding::{
     time::MicroSeconds,
     volume::{ChannelVolumes, Volume},
 };
+use serde::{Deserialize, Serialize};
 use std::{
     cell::RefCell,
+    fs,
+    path::PathBuf,
     rc::Rc,
-    sync::mpsc::{Receiver, Sender, TryRecvError, channel},
+    sync::{
+        Mutex, PoisonError,
+        mpsc::{Receiver, Sender, TryRecvError, channel},
+    },
     thread,
     time::{Duration, Instant},
 };
@@ -35,6 +41,9 @@ const SETTLED: Duration = Duration::from_millis(800);
 /// A test in the app.
 const PREVIEW: Duration = Duration::from_secs(5);
 
+/// Only one at a time changes the speaker. The next one waits until the last one has put it back.
+static SPEAKER: Mutex<()> = Mutex::new(());
+
 pub struct Play {
     pub sound: String,
     /// Seconds.
@@ -47,6 +56,8 @@ pub struct Play {
 pub enum Heard {
     /// Someone pressed a volume key.
     VolumeKey,
+    /// It can be heard now.
+    Playing,
     /// It can't be played, for now.
     Failed(String),
 }
@@ -112,9 +123,14 @@ fn run(play: &Play, low: bool, orders: &Receiver<Order>, heard: &async_channel::
     let rise = Duration::from_secs(play.rise.into());
     let mut how = How { since: Instant::now(), rise, hush: false, low };
     let mut first = true;
-    while how.follow(orders) {
+    loop {
+        let speaker = SPEAKER.lock().unwrap_or_else(PoisonError::into_inner);
+        if !how.follow(orders) {
+            break;
+        }
         let failed = match Output::open(play, &sound, how.low) {
             Ok(mut output) => {
+                let _ = heard.send_blocking(Heard::Playing);
                 if std::mem::take(&mut first) {
                     println!("plays after {} ms", how.since.elapsed().as_millis());
                     how.since = Instant::now()
@@ -122,24 +138,78 @@ fn run(play: &Play, low: bool, orders: &Receiver<Order>, heard: &async_channel::
                 let end = output.play(&sound, &mut how, orders, heard, play.preview);
                 output.restore();
                 match end {
-                    Ok(true) => return,
+                    Ok(true) => break,
                     Ok(false) => continue,
                     Err(e) => e,
                 }
             }
             Err(e) => e,
         };
+        drop(speaker);
         let _ = heard.send_blocking(Heard::Failed(failed));
         if play.preview {
             return;
         }
         thread::sleep(Duration::from_secs(1))
     }
+    put_back()
+}
+
+/// Puts the speaker back if that is still to be done, after a crash of this service or of the sound server.
+pub fn put_back() {
+    for _ in 0..20 {
+        let speaker = SPEAKER.lock().unwrap_or_else(PoisonError::into_inner);
+        if Before::read().is_none() {
+            return;
+        }
+        if let Ok(mut output) = Output::connect() {
+            output.before = Before::read();
+            output.restore()
+        }
+        drop(speaker);
+        if Before::read().is_none() {
+            return;
+        }
+        thread::sleep(Duration::from_secs(3))
+    }
+}
+
+/// How the speaker was before. In a file, as nobody else would know after a crash.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct Before {
+    sink: String,
+    volume: Vec<u32>,
+    mute: bool,
+    /// If it has to be changed back.
+    port: Option<String>,
+}
+
+impl Before {
+    fn path() -> PathBuf {
+        glib::user_state_dir().join("epoch/speaker.json")
+    }
+
+    fn read() -> Option<Self> {
+        let before = serde_json::from_slice(&fs::read(Self::path()).ok()?);
+        before
+            .inspect_err(|e| {
+                eprintln!("{}: {e}", Self::path().display());
+                let _ = fs::remove_file(Self::path());
+            })
+            .ok()
+    }
+
+    fn write(&self) {
+        let path = Self::path();
+        let _ = path.parent().map(fs::create_dir_all);
+        if let Err(e) = fs::write(&path, serde_json::to_vec(self).unwrap()) {
+            eprintln!("{}: {e}", path.display())
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
 struct Sink {
-    index: u32,
     name: String,
     volume: ChannelVolumes,
     mute: bool,
@@ -156,7 +226,7 @@ struct Output {
     /// With the place in the sound.
     streams: Vec<(Stream, usize)>,
     /// How the speaker was before.
-    before: Option<Sink>,
+    before: Option<Before>,
     /// What it was set to.
     set: Option<ChannelVolumes>,
 }
@@ -200,7 +270,6 @@ impl Output {
             let speaker =
                 speaker.filter_map(|port| port.name.as_deref()).find(|n| n.to_lowercase().contains("speaker"));
             into.borrow_mut().push(Sink {
-                index: sink.index,
                 volume: sink.volume,
                 mute: sink.mute,
                 outside,
@@ -213,7 +282,7 @@ impl Output {
         Ok(found.take())
     }
 
-    fn open(play: &Play, sound: &Sound, call: bool) -> Res<Self> {
+    fn connect() -> Res<Self> {
         let mut main = Mainloop::new().ok_or("no main loop")?;
         let mut about = Proplist::new().ok_or("no properties")?;
         let _ = about.set_str(properties::APPLICATION_NAME, "Epoch");
@@ -229,48 +298,68 @@ impl Output {
                 _ => turn(&mut main)?,
             }
         }
-        let mut output = Self { main, context, streams: vec![], before: None, set: None };
+        Ok(Self { main, context, streams: vec![], before: None, set: None })
+    }
+
+    fn open(play: &Play, sound: &Sound, call: bool) -> Res<Self> {
+        let mut output = Self::connect()?;
+        let done = output.start(play, sound, call);
+        if done.is_err() {
+            output.restore()
+        }
+        done.map(|()| output)
+    }
+
+    fn start(&mut self, play: &Play, sound: &Sound, call: bool) -> Res {
         // The usual one for a test, and for a call, which must not change its way.
         if play.preview || call {
-            output.stream(None, sound)?;
-            return Ok(output);
+            return self.stream(None, sound);
         }
-        let sinks = output.sinks()?;
+        let sinks = self.sinks()?;
         let speaker = sinks.iter().find(|sink| !sink.outside).cloned();
         if let Some(sink) = speaker.clone() {
-            output.make_loud(sink)?
+            self.make_loud(sink)?
         }
         let both = play.headphones || speaker.is_none();
         let outside = sinks.into_iter().filter(|sink| sink.outside && both);
         let names: Vec<_> = speaker.into_iter().chain(outside).map(|sink| sink.name).collect();
         for name in &names {
             // Headphones that are just going away must not stop the speaker.
-            if let Err(e) = output.stream(Some(name), sound) {
+            if let Err(e) = self.stream(Some(name), sound) {
                 eprintln!("{name}: {e}")
             }
         }
-        if output.streams.is_empty() {
-            output.stream(None, sound)?
+        if self.streams.is_empty() {
+            self.stream(None, sound)?
         }
-        Ok(output)
+        Ok(())
     }
 
     fn make_loud(&mut self, sink: Sink) -> Res {
         let mut introspect = self.context.introspect();
-        if let Some(port) = sink.speaker.as_ref().filter(|port| sink.port.as_ref() != Some(port)) {
-            let operation = introspect.set_sink_port_by_index(sink.index, port, None);
+        let port = sink.speaker.as_ref().filter(|port| sink.port.as_ref() != Some(port));
+        // If there still is one, it was never put back, and what is now isn't what someone wants.
+        let before = Before::read().filter(|before| before.sink == sink.name).unwrap_or_else(|| Before {
+            sink: sink.name.clone(),
+            volume: sink.volume.get()[..usize::from(sink.volume.len())].iter().map(|volume| volume.0).collect(),
+            mute: sink.mute,
+            port: port.and(sink.port.clone()),
+        });
+        before.write();
+        self.before = Some(before);
+        if let Some(port) = port {
+            let operation = introspect.set_sink_port_by_name(&sink.name, port, None);
             self.wait(operation)?
         }
         if sink.mute {
-            let operation = introspect.set_sink_mute_by_index(sink.index, false, None);
+            let operation = introspect.set_sink_mute_by_name(&sink.name, false, None);
             self.wait(operation)?
         }
         let mut volume = sink.volume;
         volume.set(volume.len(), Volume((f64::from(Volume::NORMAL.0) * LOUD) as u32));
-        let operation = introspect.set_sink_volume_by_index(sink.index, &volume, None);
+        let operation = introspect.set_sink_volume_by_name(&sink.name, &volume, None);
         self.wait(operation)?;
         self.set = Some(volume);
-        self.before = Some(sink);
         Ok(())
     }
 
@@ -345,9 +434,13 @@ impl Output {
             }
             if self.before.is_some() && since.elapsed() > SETTLED && looked.elapsed() > LOOK {
                 looked = Instant::now();
-                let index = self.before.as_ref().map(|sink| sink.index);
-                let now = self.sinks()?.into_iter().find(|sink| Some(sink.index) == index).map(|sink| sink.volume);
-                if now != self.set && !told {
+                let name = self.before.as_ref().map(|before| before.sink.clone());
+                let now = self.sinks()?.into_iter().find(|sink| Some(&sink.name) == name.as_ref());
+                let Some(now) = now else {
+                    // Nobody pressed a key: the speaker is gone, and there may be another.
+                    return Ok(false);
+                };
+                if Some(now.volume) != self.set && !told {
                     // Only once: the keys repeat.
                     told = true;
                     let _ = heard.send_blocking(Heard::VolumeKey);
@@ -362,17 +455,22 @@ impl Output {
         for (stream, _) in &mut self.streams {
             let _ = stream.disconnect();
         }
-        if let Some(sink) = self.before.take() {
+        if let Some(before) = self.before.take() {
+            let mut volume = ChannelVolumes::default();
+            volume.set_len(before.volume.len().min(usize::from(ChannelVolumes::CHANNELS_MAX)) as u8);
+            for (to, from) in volume.get_mut().iter_mut().zip(&before.volume) {
+                *to = Volume(*from)
+            }
             let mut introspect = self.context.introspect();
-            let mut operations = vec![introspect.set_sink_volume_by_index(sink.index, &sink.volume, None)];
-            if sink.mute {
-                operations.push(introspect.set_sink_mute_by_index(sink.index, true, None))
+            let mut operations = vec![introspect.set_sink_volume_by_name(&before.sink, &volume, None)];
+            if before.mute {
+                operations.push(introspect.set_sink_mute_by_name(&before.sink, true, None))
             }
-            if let Some(port) = sink.port.filter(|port| sink.speaker.as_ref() != Some(port)) {
-                operations.push(introspect.set_sink_port_by_index(sink.index, &port, None))
+            if let Some(port) = &before.port {
+                operations.push(introspect.set_sink_port_by_name(&before.sink, port, None))
             }
-            for operation in operations {
-                let _ = self.wait(operation);
+            if operations.into_iter().all(|operation| self.wait(operation).is_ok()) {
+                let _ = fs::remove_file(Before::path());
             }
         }
         self.context.disconnect()

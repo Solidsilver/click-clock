@@ -42,8 +42,21 @@ fn keep(from: &Path) -> io::Result<String> {
     let folder = folder();
     fs::create_dir_all(&folder)?;
     let name = from.file_name().ok_or(io::ErrorKind::InvalidInput)?;
-    let to = folder.join(name);
+    let mut to = folder.join(name);
     if to != from {
+        // Another one with the same name may belong to another alarm.
+        let (stem, end) = (from.file_stem().unwrap_or(name), from.extension());
+        let mut n = 1;
+        while to.exists() && fs::read(&to)? != fs::read(from)? {
+            n += 1;
+            let mut other = stem.to_owned();
+            other.push(format!(" {n}"));
+            if let Some(end) = end {
+                other.push(".");
+                other.push(end)
+            }
+            to = folder.join(other)
+        }
         let part = folder.join(".new.part");
         fs::copy(from, &part)?;
         fs::File::open(&part)?.sync_all()?;
@@ -107,11 +120,16 @@ fn choose(app: &Rc<App>, on: &impl IsA<gtk::Widget>, now: String, picked: impl F
     let list = parts::list();
     let picked: Rc<dyn Fn(String)> = Rc::new(picked);
     let first = gtk::CheckButton::new();
+    let rows: RefCell<Vec<(String, adw::ActionRow)>> = RefCell::default();
     let add = {
         let (app, list, picked, now) = (Rc::downgrade(app), list.downgrade(), picked.clone(), now.clone());
         move |sound: String, chosen: bool| {
             let Some(list) = list.upgrade() else { return };
+            if let Some((_, row)) = rows.borrow().iter().find(|(other, _)| *other == sound) {
+                return adw::prelude::ActionRowExt::activate(row);
+            }
             let row = parts::row(&name(&sound), "");
+            rows.borrow_mut().push((sound.clone(), row.clone()));
             let check = gtk::CheckButton::builder().group(&first).valign(gtk::Align::Center).build();
             check.set_active(chosen || sound == now);
             row.add_prefix(&check);
@@ -164,8 +182,10 @@ fn choose(app: &Rc<App>, on: &impl IsA<gtk::Widget>, now: String, picked: impl F
             // Closed without one.
             let Ok(file) = files.open_future(Some(&app.window)).await else { return };
             let Some(path) = file.path() else { return app.say("Only files on this phone") };
-            if fs::metadata(&path).is_ok_and(|about| about.len() > BIGGEST) {
-                return app.say("That file is too big");
+            match fs::metadata(&path) {
+                Ok(about) if !about.is_file() => return app.say("That is not a sound"),
+                Ok(about) if about.len() > BIGGEST => return app.say("That file is too big"),
+                _ => {}
             }
             let kept = gio::spawn_blocking(move || keep(&path)).await;
             match kept {

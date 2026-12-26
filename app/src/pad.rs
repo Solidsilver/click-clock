@@ -153,18 +153,15 @@ pub fn open(app: &Rc<App>) {
         glib::Propagation::Stop
     });
     page.add_controller(typing);
-    // The end moves on while nothing is pressed.
-    let weak = Rc::downgrade(&pad);
-    glib::timeout_add_seconds_local(1, move || match weak.upgrade() {
-        Some(pad) => {
-            pad.show();
-            glib::ControlFlow::Continue
-        }
-        None => glib::ControlFlow::Break,
-    });
     keys.update_property(&[Property::Label("Length")]);
     page.connect_showing(move |_| {
         keys.child_focus(gtk::DirectionType::TabForward);
     });
-    app.push(&page)
+    // The end moves on while nothing is pressed.
+    let weak = Rc::downgrade(&pad);
+    app.push(&page, move || {
+        if let Some(pad) = weak.upgrade() {
+            pad.show()
+        }
+    })
 }
