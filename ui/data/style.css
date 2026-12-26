@@ -1,0 +1,81 @@
+/* One rule: the accent is time that is left, or what is ringing. Nothing else has it.
+   Read at the top, touch at the bottom. */
+window.epoch {
+  --ink: #17181a; --mid: #5b5e64; --lane: #e6e7ea; --sel: #ffffff; --well: #ebecef; --line: #e3e4e7;
+  --window-bg-color: #f4f4f6; --window-fg-color: var(--ink); --view-bg-color: #f4f4f6;
+  --card-bg-color: #ffffff; --card-shade-color: var(--line); --dialog-bg-color: #f4f4f6; --popover-bg-color: #ffffff;
+  --accent-bg-color: var(--ink); --accent-fg-color: #f4f4f6; --accent-color: var(--ink);
+  --window-radius: 0;
+  background: var(--window-bg-color); color: var(--ink);
+}
+window.epoch.dark {
+  --ink: #f4f3f0; --mid: #a9a8a4; --lane: #1d1d20; --sel: #55555b; --well: #333338; --line: #303034;
+  --window-bg-color: #000000; --view-bg-color: #000000;
+  --card-bg-color: #1d1d20; --dialog-bg-color: #000000; --popover-bg-color: #333338;
+  --accent-fg-color: #000000;
+}
+.epoch .digits { font-family: "Epoch Digits"; font-weight: 500; letter-spacing: -0.02em; }
+.epoch .mid { color: var(--mid); }
+.epoch .small { font-size: 14px; }
+.epoch .title { font-size: 20px; font-weight: 600; }
+.epoch .section { font-size: 18px; font-weight: 700; margin: 20px 0 6px; }
+
+/* Buttons and tabs at the bottom */
+.epoch button.big { min-height: 56px; border-radius: 16px; font-size: 17px; font-weight: 600; padding: 0 14px; background: var(--lane); }
+.epoch button.big.main { background: var(--ink); color: var(--window-bg-color); }
+.epoch button.big:active, .epoch button.key:active, .epoch button.soft:active { filter: opacity(.7); }
+.epoch button.big image { -gtk-icon-size: 24px; }
+.epoch button.gear { min-width: 56px; padding: 0; }
+.epoch toggle-group.tabs { background: var(--lane); border-radius: 16px; padding: 4px; min-height: 52px; }
+.epoch toggle-group.tabs toggle { border-radius: 12px; min-height: 52px; padding: 0; color: var(--mid); }
+.epoch toggle-group.tabs toggle:checked { background: var(--sel); color: var(--ink); box-shadow: none; }
+.epoch toggle-group.tabs label { font-size: 12px; font-weight: 600; }
+.epoch toggle-group.tabs image { -gtk-icon-size: 22px; }
+.epoch toggle-group.choice { background: var(--lane); border-radius: 14px; padding: 4px; }
+.epoch .card toggle-group.choice, .epoch row toggle-group.choice { background: var(--well); }
+.epoch toggle-group.choice toggle { border-radius: 10px; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--mid); }
+.epoch toggle-group.choice toggle:checked { background: var(--sel); color: var(--ink); box-shadow: none; }
+
+/* Alarms */
+.epoch .hero { font-size: 45px; }
+.epoch .lead { font-size: 17px; color: var(--mid); }
+.epoch .alarm { border-top: 1px solid var(--line); min-height: 86px; }
+.epoch .alarm button { background: none; box-shadow: none; padding: 9px 0; border-radius: 8px; font-weight: normal; }
+.epoch .alarm .digits { font-size: 34px; }
+.epoch .alarm .half { font-size: 16px; font-weight: 500; }
+.epoch .alarm .was { font-size: 22px; color: var(--mid); }
+.epoch .alarm.off .digits, .epoch .alarm.off .name { color: var(--mid); }
+
+/* Editor */
+.epoch .days button { min-width: 0; min-height: 44px; padding: 0; border-radius: 12px; background: var(--lane); color: var(--mid); font-weight: 600; }
+.epoch .days button:checked { background: var(--ink); color: var(--window-bg-color); }
+.epoch button.step { min-width: 44px; min-height: 44px; padding: 0; border-radius: 12px; background: var(--well); font-size: 22px; font-weight: 400; }
+.epoch .value { font-weight: 600; min-width: 68px; }
+.epoch button.delete { color: #b3261e; min-height: 48px; padding: 0 14px; background: none; }
+.epoch.dark button.delete { color: #ff9a94; }
+
+/* Timers */
+.epoch button.bar { padding: 0; background: none; border-radius: 16px; min-height: 96px; }
+.epoch button.soft { background: var(--lane); border-radius: 14px; min-height: 48px; padding: 0 8px; font-weight: 600; font-size: 15px; }
+.epoch button.pause { min-width: 56px; min-height: 96px; border-radius: 16px; padding: 0; }
+.epoch button.pause image { -gtk-icon-size: 24px; }
+.epoch button.used { min-height: 60px; padding: 0 14px; }
+.epoch button.used .small { font-weight: 400; }
+.epoch button.key { background: var(--lane); border-radius: 16px; padding: 0; font-size: 28px; }
+.epoch button.key image { -gtk-icon-size: 26px; }
+.epoch .typed .digits { font-size: 50px; color: var(--mid); }
+.epoch .typed .unit { font-size: 18px; color: var(--mid); }
+.epoch .typed .on { color: var(--ink); }
+
+/* Stopwatch */
+.epoch .watch { font-size: 62px; }
+
+/* Ringing */
+window.epoch.ring { background: #000000; }
+.epoch.ring .what { font-size: 24px; font-weight: 600; }
+.epoch.ring .digits { font-weight: 600; }
+.epoch.ring button.snooze { min-height: 226px; border-radius: 28px; background: var(--lane); font-size: 32px; font-weight: 600; }
+.epoch.ring button.snooze .small { font-size: 17px; font-weight: 400; color: var(--mid); }
+
+.epoch .swatch { min-width: 48px; min-height: 48px; padding: 0; background: none; border-radius: 12px; }
+.epoch toast { background: var(--ink); color: var(--window-bg-color); }

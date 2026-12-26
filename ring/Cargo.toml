@@ -1,0 +1,12 @@
+[package]
+name = "epoch-ring"
+version = "0.1.0"
+edition = "2024"
+description = "What the phone shows while something rings, over the lock screen"
+
+[dependencies]
+epoch-ui = { path = "../ui" }
+gtk4-layer-shell = "0.9"
+
+[features]
+look = ["epoch-ui/look"]

@@ -1,5 +1,4 @@
 //! Wakes the phone, rings, and gives reminders. It keeps the state, and the app and the ringing screen only show it.
-mod clock;
 mod notes;
 mod phone;
 mod player;
@@ -7,8 +6,7 @@ mod sound;
 mod store;
 mod wake;
 
-use clock::Clock;
-use epoch_core::{Bell, Command, Event, Kind, Now, State, bus, words, words::Style};
+use epoch_core::{Bell, Clock, Command, Event, Kind, Now, State, bus, words, words::Style};
 use gio::prelude::*;
 use glib::{ControlFlow, Variant};
 use notes::{About, Notes, Text};

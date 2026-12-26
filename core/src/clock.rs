@@ -1,5 +1,6 @@
 //! Asks the phone for the time.
-use epoch_core::{Now, jiff::tz::TimeZone};
+use crate::Now;
+use jiff::tz::TimeZone;
 use std::fs;
 
 pub struct Clock {
@@ -16,6 +17,12 @@ fn read(clock: libc::clockid_t) -> i64 {
     time.tv_sec * 1000 + time.tv_nsec / 1_000_000
 }
 
+impl Default for Clock {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Clock {
     pub fn new() -> Self {
         let start = fs::read_to_string("/proc/sys/kernel/random/boot_id").unwrap_or_default().trim().into();
@@ -23,7 +30,7 @@ impl Clock {
         clock.read_zone();
         #[cfg(feature = "look")]
         if let Ok(time) = std::env::var("EPOCH_LOOK_NOW") {
-            let time: epoch_core::jiff::civil::DateTime = time.parse().expect("EPOCH_LOOK_NOW");
+            let time: jiff::civil::DateTime = time.parse().expect("EPOCH_LOOK_NOW");
             let time = time.to_zoned(clock.zone.clone()).unwrap().timestamp().as_millisecond();
             clock.ahead = time - read(libc::CLOCK_REALTIME)
         }

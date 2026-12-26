@@ -1,6 +1,6 @@
 [workspace]
-members = ["core", "daemon"]
-default-members = ["core", "daemon"]
+members = ["core", "daemon", "ui", "ring"]
+default-members = ["core", "daemon", "ui", "ring"]
 resolver = "3"
 
 [profile.release]

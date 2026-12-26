@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/mobi/wilson/Epoch">
+    <file>icons/scalable/actions/epoch-bell-symbolic.svg</file>
+    <file>icons/scalable/actions/epoch-timer-symbolic.svg</file>
+    <file>icons/scalable/actions/epoch-stopwatch-symbolic.svg</file>
+    <file>icons/scalable/actions/epoch-settings-symbolic.svg</file>
+    <file>icons/scalable/actions/epoch-plus-symbolic.svg</file>
+    <file>icons/scalable/actions/epoch-pause-symbolic.svg</file>
+    <file>icons/scalable/actions/epoch-play-symbolic.svg</file>
+    <file>icons/scalable/actions/epoch-right-symbolic.svg</file>
+    <file>icons/scalable/actions/epoch-erase-symbolic.svg</file>
+    <file>style.css</file>
+  </gresource>
+</gresources>

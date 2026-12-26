@@ -17,4 +17,4 @@ symphonia = { version = "0.5", default-features = false, features = ["aac", "fla
 
 [features]
 # For test.sh: starts at the time in EPOCH_LOOK_NOW.
-look = []
+look = ["epoch-core/look"]
