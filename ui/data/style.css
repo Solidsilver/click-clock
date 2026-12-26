@@ -17,7 +17,7 @@ window.epoch.dark {
 .epoch .digits { font-family: "Epoch Digits"; font-weight: 500; letter-spacing: -0.02em; }
 .epoch .mid { color: var(--mid); }
 .epoch .small { font-size: 14px; }
-.epoch .title { font-size: 20px; font-weight: 600; }
+.epoch .heading-big { font-size: 20px; font-weight: 600; }
 .epoch .section { font-size: 18px; font-weight: 700; margin: 20px 0 6px; }
 
 /* Buttons and tabs at the bottom */
@@ -43,8 +43,8 @@ window.epoch.dark {
 .epoch .alarm button { background: none; box-shadow: none; padding: 9px 0; border-radius: 8px; font-weight: normal; }
 .epoch .alarm .digits { font-size: 34px; }
 .epoch .alarm .half { font-size: 16px; font-weight: 500; }
-.epoch .alarm .was { font-size: 22px; color: var(--mid); }
-.epoch .alarm.off .digits, .epoch .alarm.off .name { color: var(--mid); }
+.epoch .alarm .was { text-decoration: line-through; font-size: 22px; color: var(--mid); }
+.epoch .alarm.off .digits, .epoch .alarm.off .half, .epoch .alarm.off .name { color: var(--mid); }
 
 /* Editor */
 .epoch .days button { min-width: 0; min-height: 44px; padding: 0; border-radius: 12px; background: var(--lane); color: var(--mid); font-weight: 600; }
@@ -79,3 +79,13 @@ window.epoch.ring { background: #000000; }
 
 .epoch .swatch { min-width: 48px; min-height: 48px; padding: 0; background: none; border-radius: 12px; }
 .epoch toast { background: var(--ink); color: var(--window-bg-color); }
+
+.epoch .band { background: var(--lane); border-radius: 14px; }
+.epoch .colon { font-size: 46px; margin-bottom: 8px; }
+.epoch .grab { min-width: 44px; min-height: 4px; border-radius: 2px; background: var(--mid); margin: 11px 0; }
+.epoch button.rings { background: var(--ink); color: var(--window-bg-color); }
+.epoch.dark switch:checked > slider { background: #000000; }
+.epoch.dark switch:checked { background: var(--ink); }
+.epoch toggle-group separator { opacity: 0; }
+.epoch switch:not(:checked) { background: var(--well); }
+.epoch .section:first-child { margin-top: 4px; }

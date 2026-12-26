@@ -119,6 +119,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "epoch"
+version = "0.1.0"
+dependencies = [
+ "epoch-ui",
+]
+
+[[package]]
 name = "epoch-core"
 version = "0.1.0"
 dependencies = [

@@ -53,7 +53,15 @@ impl Slide {
             paint::set(c, look.lane);
             let _ = c.fill();
             paint::set(c, look.ink);
-            paint::text(c, area, "600 20px", "Slide to stop", At::Middle, (width + HEIGHT) / 2., HEIGHT / 2. - 13.);
+            paint::text(
+                c,
+                area,
+                "Semi-Bold 20px",
+                "Slide to stop",
+                At::Middle,
+                (width + HEIGHT) / 2.,
+                HEIGHT / 2. - 13.,
+            );
             paint::round(c, 0., 0., end, HEIGHT, 28.);
             paint::set(c, look.accent);
             let _ = c.fill();

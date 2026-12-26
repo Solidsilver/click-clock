@@ -1,0 +1,12 @@
+[package]
+name = "epoch"
+version = "0.1.0"
+edition = "2024"
+description = "Alarms, timers and a stopwatch"
+
+[dependencies]
+epoch-ui = { path = "../ui" }
+
+[features]
+# For test.sh
+look = ["epoch-ui/look"]

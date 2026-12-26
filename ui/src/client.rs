@@ -55,7 +55,7 @@ impl Client {
             flags,
             move |_, _, _| {
                 if let Some(client) = here.upgrade() {
-                    glib::spawn_future_local(async move { client.ask().await });
+                    glib::spawn_future_local(async move { client.ask().await.ok() });
                 }
             },
             move |_, _| {
@@ -93,11 +93,14 @@ impl Client {
         self.session.call_future(name, bus::PATH, bus::CONTROL, method, of.as_ref(), None, flags, 5000).await
     }
 
-    async fn ask(&self) {
-        match self.call("Get", None).await {
-            Ok(got) => self.take(&got.child_value(0).get::<String>().unwrap_or_default()),
-            Err(e) => eprintln!("{e}"),
-        }
+    /// Gets everything again. Starts the service if it isn't running.
+    pub async fn ask(&self) -> Result<(), String> {
+        let got = self.call("Get", None).await.map_err(|e| {
+            eprintln!("{e}");
+            "It doesn’t start".to_owned()
+        })?;
+        self.take(&got.child_value(0).get::<String>().unwrap_or_default());
+        Ok(())
     }
 
     pub fn state(&self) -> Option<Ref<'_, State>> {

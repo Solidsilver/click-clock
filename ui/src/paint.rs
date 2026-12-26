@@ -27,7 +27,7 @@ pub enum At {
     End,
 }
 
-/// `font` as in `Epoch Digits 500 40px`, or without a family for that of the app. `y` is the top.
+/// `font` as in `Epoch Digits Medium 40px`, or without a family for that of the app. `y` is the top.
 pub fn text(c: &Context, widget: &impl gtk::prelude::IsA<gtk::Widget>, font: &str, text: &str, at: At, x: f64, y: f64) {
     use gtk::prelude::WidgetExt;
     let layout = widget.create_pango_layout(Some(text));
@@ -41,7 +41,11 @@ pub fn text(c: &Context, widget: &impl gtk::prelude::IsA<gtk::Widget>, font: &st
         At::End => x - width,
     };
     c.move_to(x, y);
-    pangocairo::functions::show_layout(c, &layout)
+    show(c, &layout)
+}
+
+pub fn show(c: &Context, layout: &pango::Layout) {
+    pangocairo::functions::show_layout(c, layout)
 }
 
 /// The next 24 hours: until something rings, and the alarms after that.
@@ -132,9 +136,9 @@ pub fn bar(c: &Context, on: &gtk::DrawingArea, (width, height): (f64, f64), look
         set(c, back);
         c.paint()?;
         set(c, ink);
-        text(c, on, "500 15px", bar.name, At::Start, 16., 12.);
-        text(c, on, "500 15px", bar.until, At::End, width - 16., 12.);
-        text(c, on, "Epoch Digits 500 38px", bar.left, At::Start, 15., height - 54.);
+        text(c, on, "Medium 15px", bar.name, At::Start, 16., 12.);
+        text(c, on, "Medium 15px", bar.until, At::End, width - 16., 12.);
+        text(c, on, "Epoch Digits Medium 38px", bar.left, At::Start, 15., height - 54.);
         c.restore()?
     }
     c.restore()
@@ -161,6 +165,6 @@ pub fn lap(
     set(c, look.ink);
     text(c, on, "15px", texts[0], At::Start, 14., 13.);
     text(c, on, "14px", texts[1], At::Start, 44., 13.);
-    text(c, on, "600 15px", texts[2], At::End, width - 14., 13.);
+    text(c, on, "Semi-Bold 15px", texts[2], At::End, width - 14., 13.);
     Ok(())
 }

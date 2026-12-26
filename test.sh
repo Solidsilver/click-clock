@@ -1,5 +1,6 @@
 #!/bin/sh
-# Lints and tests, then runs the service against stand-ins for the phone. test.sh service: only that.
+# Lints and tests, then runs the service and the app against stand-ins for the phone. Pictures are in target/look.
+# test.sh service, or test.sh app: only that.
 set -eu
 cd "$(dirname "$0")"
 if [ -z "${1:-}" ]; then
@@ -7,7 +8,7 @@ if [ -z "${1:-}" ]; then
  sh cargo.sh clippy --locked --workspace --all-targets --all-features -- -D warnings
  sh cargo.sh test --locked --workspace
 fi
-features=epochd/look
+features=epochd/look,epoch/look,epoch-ring/look
 sh cargo.sh build --workspace --features $features --target-dir target/look-build
 mkdir -p target/look
 in_phone() {
@@ -24,4 +25,4 @@ export DBUS_SYSTEM_BUS_ADDRESS=$(dbus-daemon --session --fork --print-address)
 timeout 600 dbus-run-session -- phoc -C /test/phoc.ini -E "sh -c \"python3 /test/$RUN.py > /tmp/out 2>&1\"" >/tmp/phoc.log 2>&1
 cat /tmp/out; tail -1 /tmp/out | grep -qx PASSED'
 }
-in_phone service
+for run in ${1:-service app}; do in_phone "$run"; done
