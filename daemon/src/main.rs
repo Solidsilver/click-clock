@@ -340,8 +340,6 @@ fn follow(shared: &Shared, events: &[Event]) {
     let mut service = shared.borrow_mut();
     let now = service.clock.now();
     let near = service.state.is_near(&now);
-    // First of all, as the phone may just be on its way to sleep.
-    service.phone.keep_awake(near);
     let bell = service.state.ringing.first().cloned();
     let same = |a: &Bell, b: &Bell| (a.kind, a.id, a.at, a.again) == (b.kind, b.id, b.at, b.again);
     let new = match (&bell, &service.bell) {
@@ -373,8 +371,10 @@ fn follow(shared: &Shared, events: &[Event]) {
             service.notes.close(|about| *about == About::Ringing)
         }
     }
-    // Others may want to keep the phone awake as well, so before all that takes time.
+    // Before all that takes time, as the phone may just be on its way back to sleep. The clock on the dark screen decides
+    // about that within 0.3 s, and the session can take longer to answer.
     service.tell(&now);
+    service.phone.keep_awake(near);
     for event in events {
         service.remind(event, &now)
     }
