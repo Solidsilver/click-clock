@@ -57,6 +57,9 @@ impl Wake {
         })?;
         let wake = Self { wake, calm: Timer::new(libc::CLOCK_BOOTTIME)?, jump: Timer::new(libc::CLOCK_REALTIME)? };
         wake.watch_clock();
+        // Only for this service. A window that has it too may not ask the desktop whether it is dark or light.
+        // SAFETY: takes numbers.
+        unsafe { libc::prctl(libc::PR_CAP_AMBIENT, libc::PR_CAP_AMBIENT_CLEAR_ALL, 0, 0, 0) };
         Ok(wake)
     }
 

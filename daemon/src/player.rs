@@ -215,9 +215,32 @@ struct Sink {
     mute: bool,
     /// Headphones, a car, a USB sound card.
     outside: bool,
+    /// Something is plugged in, or nobody can tell.
+    there: bool,
     port: Option<String>,
     /// To the speaker, if there is a choice.
     speaker: Option<String>,
+}
+
+impl Sink {
+    /// Some phones have one output that changes its way, others have one for the speaker and one for the plug.
+    /// The second one is always there, and only its port tells what it is.
+    fn sort(&mut self, ports: &[(String, PortAvailable)]) {
+        let is = |port: &str, words: &[&str]| words.iter().any(|word| port.to_lowercase().contains(word));
+        let mut open = ports.iter().filter(|(_, available)| *available != PortAvailable::No);
+        self.there = ports.is_empty() || open.clone().next().is_some();
+        self.speaker = open.find(|(name, _)| is(name, &["speaker"])).map(|(name, _)| name.clone());
+        self.outside |= !ports.is_empty() && ports.iter().all(|(name, _)| is(name, &["headphone", "headset"]))
+    }
+}
+
+/// The speaker, and what else rings.
+fn choose(sinks: Vec<Sink>, headphones: bool) -> (Option<Sink>, Vec<Sink>) {
+    let (outside, inside): (Vec<_>, Vec<_>) =
+        sinks.into_iter().filter(|sink| sink.there).partition(|sink| sink.outside);
+    let speaker = inside.iter().find(|sink| sink.speaker.is_some()).or(inside.first()).cloned();
+    let both = headphones || speaker.is_none();
+    (speaker, if both { outside } else { vec![] })
 }
 
 struct Output {
@@ -266,17 +289,20 @@ impl Output {
             let outside = matches!(property("device.bus").as_str(), "usb" | "bluetooth")
                 || name.starts_with("bluez")
                 || ["headset", "headphone", "hands-free", "car", "portable"].contains(&form.as_str());
-            let speaker = sink.ports.iter().filter(|port| port.available != PortAvailable::No);
-            let speaker =
-                speaker.filter_map(|port| port.name.as_deref()).find(|n| n.to_lowercase().contains("speaker"));
-            into.borrow_mut().push(Sink {
+            let ports = sink.ports.iter();
+            let ports: Vec<_> =
+                ports.map(|port| (port.name.as_deref().unwrap_or_default().to_owned(), port.available)).collect();
+            let mut sink = Sink {
                 volume: sink.volume,
                 mute: sink.mute,
                 outside,
+                there: true,
                 port: sink.active_port.as_ref().and_then(|port| port.name.as_deref()).map(str::to_owned),
-                speaker: speaker.map(str::to_owned),
+                speaker: None,
                 name,
-            })
+            };
+            sink.sort(&ports);
+            into.borrow_mut().push(sink)
         });
         self.wait(operation)?;
         Ok(found.take())
@@ -316,12 +342,10 @@ impl Output {
             return self.stream(None, sound);
         }
         let sinks = self.sinks()?;
-        let speaker = sinks.iter().find(|sink| !sink.outside).cloned();
+        let (speaker, outside) = choose(sinks, play.headphones);
         if let Some(sink) = speaker.clone() {
             self.make_loud(sink)?
         }
-        let both = play.headphones || speaker.is_none();
-        let outside = sinks.into_iter().filter(|sink| sink.outside && both);
         let names: Vec<_> = speaker.into_iter().chain(outside).map(|sink| sink.name).collect();
         for name in &names {
             // Headphones that are just going away must not stop the speaker.
@@ -474,5 +498,55 @@ impl Output {
             }
         }
         self.context.disconnect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sink(name: &str, outside: bool, ports: &[(&str, PortAvailable)]) -> Sink {
+        let mut sink = Sink {
+            name: name.into(),
+            volume: ChannelVolumes::default(),
+            mute: false,
+            outside,
+            there: true,
+            port: None,
+            speaker: None,
+        };
+        sink.sort(&ports.iter().map(|(name, available)| (name.to_string(), *available)).collect::<Vec<_>>());
+        sink
+    }
+
+    fn chosen(sinks: &[Sink], headphones: bool) -> Vec<String> {
+        let (speaker, outside) = choose(sinks.to_vec(), headphones);
+        speaker.into_iter().chain(outside).map(|sink| sink.name).collect()
+    }
+
+    /// The OnePlus 6T: the plug has an output of its own. It comes first, whether or not something is plugged in.
+    #[test]
+    fn plug_is_not_the_speaker() {
+        let phone = |plug| {
+            [
+                sink("plug", false, &[("[Out] Headphones", plug)]),
+                sink("speaker", false, &[("[Out] Speaker", PortAvailable::Unknown)]),
+            ]
+        };
+        assert_eq!(chosen(&phone(PortAvailable::No), false), ["speaker"]);
+        assert_eq!(chosen(&phone(PortAvailable::No), true), ["speaker"]);
+        assert_eq!(chosen(&phone(PortAvailable::Yes), false), ["speaker"]);
+        assert_eq!(chosen(&phone(PortAvailable::Yes), true), ["speaker", "plug"]);
+    }
+
+    #[test]
+    fn one_output_for_both() {
+        let ports =
+            [("analog-output-headphones", PortAvailable::Yes), ("analog-output-speaker", PortAvailable::Unknown)];
+        let phone = sink("phone", false, &ports);
+        assert_eq!(phone.speaker.as_deref(), Some("analog-output-speaker"));
+        assert_eq!(chosen(&[sink("buds", true, &[]), phone.clone()], false), ["phone"]);
+        assert_eq!(chosen(&[sink("buds", true, &[]), phone], true), ["phone", "buds"]);
+        assert_eq!(chosen(&[sink("buds", true, &[])], false), ["buds"]);
     }
 }

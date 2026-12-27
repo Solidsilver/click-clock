@@ -58,11 +58,11 @@ busctl --user introspect mobi.wilson.Epoch.Daemon /mobi/wilson/Epoch/Daemon
 
 ## Not tested yet
 
-Everything so far ran in a container, with stand-ins for the phone's services. On the phone itself, still to be seen:
+On the OnePlus 6T, a timer rang from the speaker over the lock screen and as a banner, was stopped from both, and the volume was as before afterwards. Still to be seen there:
 
 - Waking from suspend, and ringing on time after hours of it
-- The speaker's real loudness, the vibration, and headphones
-- The ringing screen over Phosh's lock screen, and the power button
+- How loud the speaker is at full volume, the vibration, and headphones
+- The power button while it rings
 - Drain of the battery overnight
 
 ## Font
