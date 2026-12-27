@@ -60,8 +60,8 @@ busctl --user introspect mobi.wilson.Epoch.Daemon /mobi/wilson/Epoch/Daemon
 
 On the OnePlus 6T, a timer rang from the speaker over the lock screen and as a banner, was stopped from both, and the volume was as before afterwards. Still to be seen there:
 
-- Waking from suspend, and ringing on time after hours of it
-- How loud the speaker is at full volume, the vibration, and headphones
+- Ringing on time after hours of sleep. After 2 minutes of it, the alarm rang on the second
+- Headphones
 - The power button while it rings
 - Drain of the battery overnight
 
