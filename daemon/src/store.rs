@@ -1,5 +1,5 @@
 //! Keeps the state in a file.
-use epoch_core::State;
+use click_clock_core::State;
 use std::{
     fs::{self, File},
     io::{self, Write},
@@ -15,7 +15,7 @@ pub struct Store {
 
 impl Store {
     pub fn open() -> (Self, State) {
-        let path = glib::user_state_dir().join("epoch/state.json");
+        let path = glib::user_state_dir().join("click-clock/state.json");
         let old = path.with_extension("old");
         let good = fs::read(&path).is_ok_and(|text| serde_json::from_slice::<State>(&text).is_ok());
         let state = [&path, &old].into_iter().find_map(|path| {

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.solidsilver.ClickClock</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Click Clock</name>
+  <summary>Alarms, timers and a stopwatch that wake a sleeping phone</summary>
+  <developer id="io.github.solidsilver">
+    <name>Solidsilver</name>
+  </developer>
+  <description>
+    <p>Click Clock wakes a sleeping Linux phone for its alarms and timers, and rings over the lock screen. Snooze is a big button, stop is a slide.</p>
+    <p>A repeating alarm can ring at another time, or not at all, on just its next day. Several timers can run at once, and they survive a restart.</p>
+    <p>It needs systemd, and is made for phones with Phosh.</p>
+  </description>
+  <launchable type="desktop-id">io.github.solidsilver.ClickClock.desktop</launchable>
+  <url type="homepage">https://github.com/Solidsilver/click-clock</url>
+  <url type="bugtracker">https://github.com/Solidsilver/click-clock/issues</url>
+  <url type="vcs-browser">https://github.com/Solidsilver/click-clock</url>
+  <categories>
+    <category>Utility</category>
+    <category>Clock</category>
+  </categories>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+    <internet>offline-only</internet>
+  </supports>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-29" type="development">
+      <description>
+        <p>First beta.</p>
+      </description>
+    </release>
+  </releases>
+</component>

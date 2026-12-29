@@ -1,5 +1,5 @@
 //! The way to the service, which keeps everything.
-use epoch_core::{Clock, Command, Now, State, bus};
+use click_clock_core::{Clock, Command, Now, State, bus};
 use gtk::{gio, glib, prelude::*};
 use std::{
     cell::{OnceCell, Ref, RefCell},

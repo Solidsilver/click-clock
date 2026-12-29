@@ -3,7 +3,7 @@
 # test.sh service, or test.sh app: only that.
 set -eu
 cd "$(dirname "$0")"
-features=epochd/look,epoch/look,epoch-ring/look
+features=click-clockd/look,click-clock/look,click-clock-ring/look
 sh cargo.sh fetch --locked
 sh cargo.sh build --locked --workspace --features $features --target-dir target/look-build & build=$!
 if [ -z "${1:-}" ]; then
@@ -15,13 +15,13 @@ wait $build
 mkdir -p target/look
 in_phone() {
  docker run --rm --security-opt seccomp=unconfined --cap-add WAKE_ALARM -v "$PWD/test:/test:ro" -v "$PWD/pkg/fonts:/fonts:ro" -v "$PWD/target/look:/look" \
- -v "$PWD/target/look-build/debug:/built:ro" -e RUN="$1" epoch-build sh -c '
+ -v "$PWD/target/look-build/debug:/built:ro" -e RUN="$1" click-clock-build sh -c '
 cp /usr/share/zoneinfo/America/Los_Angeles /etc/localtime
-export XDG_RUNTIME_DIR=/tmp/run HOME=/tmp/home XDG_CONFIG_HOME=/tmp/home/config XDG_STATE_HOME=/tmp/home/state GSETTINGS_BACKEND=keyfile NO_AT_BRIDGE=1 EPOCH_FONTS=/fonts
+export XDG_RUNTIME_DIR=/tmp/run HOME=/tmp/home XDG_CONFIG_HOME=/tmp/home/config XDG_STATE_HOME=/tmp/home/state GSETTINGS_BACKEND=keyfile NO_AT_BRIDGE=1 CLICK_CLOCK_FONTS=/fonts
 export WLR_BACKENDS=headless WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1 GSK_RENDERER=cairo PYTHONDONTWRITEBYTECODE=1
-mkdir -p $HOME/config/gtk-4.0 /tmp/epoch; printf "[Settings]\ngtk-decoration-layout=:\ngtk-font-name=Adwaita Sans 11\n" > $HOME/config/gtk-4.0/settings.ini
-mkdir -p -m 700 $XDG_RUNTIME_DIR; cp /built/epochd /tmp/epoch/
-for name in epoch epoch-ring; do if [ -f /built/$name ]; then cp /built/$name /tmp/epoch/; else printf "#!/bin/sh\nsleep 100\n" > /tmp/epoch/$name; chmod 755 /tmp/epoch/$name; fi; done
+mkdir -p $HOME/config/gtk-4.0 /tmp/click-clock; printf "[Settings]\ngtk-decoration-layout=:\ngtk-font-name=Adwaita Sans 11\n" > $HOME/config/gtk-4.0/settings.ini
+mkdir -p -m 700 $XDG_RUNTIME_DIR; cp /built/click-clockd /tmp/click-clock/
+for name in click-clock click-clock-ring; do if [ -f /built/$name ]; then cp /built/$name /tmp/click-clock/; else printf "#!/bin/sh\nsleep 100\n" > /tmp/click-clock/$name; chmod 755 /tmp/click-clock/$name; fi; done
 export DBUS_SYSTEM_BUS_ADDRESS=$(dbus-daemon --session --fork --print-address)
 timeout 600 dbus-run-session -- phoc -C /test/phoc.ini -E "sh -c \"python3 /test/$RUN.py > /tmp/out 2>&1\"" >/tmp/phoc.log 2>&1
 cat /tmp/out; tail -1 /tmp/out | grep -qx PASSED'

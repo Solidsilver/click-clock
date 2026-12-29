@@ -1,4 +1,4 @@
-# Everything needed to build and test Epoch. cargo.sh builds this image the first time it runs.
+# Everything needed to build and test Click Clock. cargo.sh builds this image the first time it runs.
 FROM docker.io/library/alpine:3.25
 RUN apk add --no-cache \
   rust cargo rust-clippy rustfmt pkgconf \

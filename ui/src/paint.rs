@@ -1,6 +1,6 @@
 //! What GTK has no widget for: the strip of the next 24 hours, and bars with time left.
 use crate::look::{Color, Palette};
-use epoch_core::{Now, State, time::DAY, time::HOUR, words::Style};
+use click_clock_core::{Now, State, time::DAY, time::HOUR, words::Style};
 use gtk::cairo::{Context, Error};
 use std::f64::consts::PI;
 
@@ -27,7 +27,7 @@ pub enum At {
     End,
 }
 
-/// `font` as in `Epoch Digits Medium 40px`, or without a family for that of the app. `y` is the top.
+/// `font` as in `Click Clock Digits Medium 40px`, or without a family for that of the app. `y` is the top.
 pub fn text(c: &Context, widget: &impl gtk::prelude::IsA<gtk::Widget>, font: &str, text: &str, at: At, x: f64, y: f64) {
     use gtk::prelude::WidgetExt;
     let layout = widget.create_pango_layout(Some(text));
@@ -77,7 +77,7 @@ pub fn strip(
     let mut labels = vec![];
     for n in 1..=24 {
         let at = now.wall - past + n * HOUR;
-        let (hour, place) = (epoch_core::time::local(at, &now.zone).hour(), x(at));
+        let (hour, place) = (click_clock_core::time::local(at, &now.zone).hour(), x(at));
         if place > width - 1. {
             break;
         }
@@ -138,7 +138,7 @@ pub fn bar(c: &Context, on: &gtk::DrawingArea, (width, height): (f64, f64), look
         set(c, ink);
         text(c, on, "Medium 15px", bar.name, At::Start, 16., 12.);
         text(c, on, "Medium 15px", bar.until, At::End, width - 16., 12.);
-        text(c, on, "Epoch Digits Medium 38px", bar.left, At::Start, 15., height - 54.);
+        text(c, on, "Click Clock Digits Medium 38px", bar.left, At::Start, 15., height - 54.);
         c.restore()?
     }
     c.restore()

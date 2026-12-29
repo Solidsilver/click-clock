@@ -1,5 +1,5 @@
 //! A column of numbers to turn with the thumb.
-use epoch_ui::{
+use click_clock_ui::{
     adw,
     adw::prelude::*,
     gtk::{self, accessible::Property, gdk, glib, pango},
@@ -55,7 +55,7 @@ impl Wheel {
         let inside = Rc::new(Inside {
             of,
             round,
-            font: if digits { "Epoch Digits Medium 52px" } else { "Semi-Bold 22px" },
+            font: if digits { "Click Clock Digits Medium 52px" } else { "Semi-Bold 22px" },
             side,
             at: Cell::new(value as f64),
             rest: Cell::new(value as f64),
@@ -83,7 +83,7 @@ impl Wheel {
                 c.set_source_rgba(color.red().into(), color.green().into(), color.blue().into(), fade);
                 let room = width - f64::from(wide) - 24.;
                 c.move_to(12. + room * inside.side, height / 2. + away * ROW - f64::from(high) / 2.);
-                epoch_ui::paint::show(c, &layout)
+                click_clock_ui::paint::show(c, &layout)
             }
         });
         wheel.listen();

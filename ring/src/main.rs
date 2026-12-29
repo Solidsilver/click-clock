@@ -2,7 +2,7 @@
 //! and it ends by itself.
 mod slide;
 
-use epoch_ui::{
+use click_clock_ui::{
     Client, adw,
     adw::prelude::*,
     core::{Bell, Command, Kind, words},
@@ -39,9 +39,9 @@ fn label(class: &str) -> gtk::Label {
 
 impl Ring {
     fn new(client: Rc<Client>, main: glib::MainLoop) -> Rc<Self> {
-        let window = gtk::Window::builder().css_classes(["epoch", "dark", "ring"]).build();
+        let window = gtk::Window::builder().css_classes(["click-clock", "dark", "ring"]).build();
         window.init_layer_shell();
-        window.set_namespace(Some("epoch-ring"));
+        window.set_namespace(Some("click-clock-ring"));
         window.set_layer(Layer::Overlay);
         for edge in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] {
             window.set_anchor(edge, true)
@@ -115,7 +115,7 @@ impl Ring {
         });
     }
 
-    fn show(&self, bell: &Bell, settings: &epoch_ui::core::Settings) {
+    fn show(&self, bell: &Bell, settings: &click_clock_ui::core::Settings) {
         let (now, style) = (self.client.now(), look::style());
         self.slide.look(Palette::new(true, &settings.accent));
         let name = |other: &str| if bell.name.is_empty() { other.to_owned() } else { bell.name.clone() };

@@ -1,9 +1,9 @@
-//! Which sound: one of Epoch's own, or any file.
+//! Which sound: one of Click Clock's own, or any file.
 use crate::{
     App,
     parts::{self, column, label},
 };
-use epoch_ui::{
+use click_clock_ui::{
     adw::{self, prelude::*},
     core::SOUNDS,
     gtk::{self, gio, glib},
@@ -20,7 +20,7 @@ const BIGGEST: u64 = 60 << 20;
 
 /// Copies of the files that were chosen, so that an alarm still rings when the original is gone.
 fn folder() -> PathBuf {
-    glib::user_data_dir().join("epoch/sounds")
+    glib::user_data_dir().join("click-clock/sounds")
 }
 
 fn name(sound: &str) -> String {
@@ -72,7 +72,7 @@ pub fn row(app: &Rc<App>, title: &str, sound: String, picked: impl Fn(String) + 
     shown.set_ellipsize(gtk::pango::EllipsizeMode::End);
     shown.set_max_width_chars(18);
     row.add_suffix(&shown);
-    row.add_suffix(&gtk::Image::from_icon_name("epoch-right-symbolic"));
+    row.add_suffix(&gtk::Image::from_icon_name("click-clock-right-symbolic"));
     row.set_activatable(true);
     let (now, picked) = (Rc::new(RefCell::new(sound)), Rc::new(picked));
     let weak = Rc::downgrade(app);
@@ -155,7 +155,7 @@ fn choose(app: &Rc<App>, on: &impl IsA<gtk::Widget>, now: String, picked: impl F
         }
     };
     let more = parts::row("Your own file…", "");
-    more.add_prefix(&gtk::Image::from_icon_name("epoch-plus-symbolic"));
+    more.add_prefix(&gtk::Image::from_icon_name("click-clock-plus-symbolic"));
     more.set_activatable(true);
     list.append(&more);
     let kept = own();

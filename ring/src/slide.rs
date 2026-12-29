@@ -1,5 +1,5 @@
 //! Slide to stop: a tap or a brush of the hand isn't enough.
-use epoch_ui::{
+use click_clock_ui::{
     adw,
     adw::prelude::*,
     gtk::{self, gdk, glib},

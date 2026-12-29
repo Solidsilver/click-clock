@@ -4,7 +4,7 @@ use crate::{
     parts::{self, block, choice, column, label},
     sounds,
 };
-use epoch_ui::{
+use click_clock_ui::{
     adw::{self, prelude::*},
     core::{Command, Settings},
     gtk::{self, accessible::Property},
@@ -14,7 +14,7 @@ use epoch_ui::{
 use std::{cell::RefCell, f64::consts::PI, rc::Rc};
 
 pub fn button(app: &Rc<App>) -> gtk::Button {
-    let button = parts::icon("epoch-settings-symbolic", "Settings", &["big", "gear"]);
+    let button = parts::icon("click-clock-settings-symbolic", "Settings", &["big", "gear"]);
     let weak = Rc::downgrade(app);
     button.connect_clicked(move |_| {
         if let Some(app) = weak.upgrade() {

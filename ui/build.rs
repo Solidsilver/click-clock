@@ -1,3 +1,3 @@
 fn main() {
-    glib_build_tools::compile_resources(&["data"], "data/epoch.gresource.xml", "epoch.gresource")
+    glib_build_tools::compile_resources(&["data"], "data/click-clock.gresource.xml", "click-clock.gresource")
 }

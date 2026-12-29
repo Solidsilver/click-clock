@@ -1,5 +1,5 @@
 [Unit]
-Description=Alarms and timers of Epoch
+Description=Alarms and timers of Click Clock
 PartOf=graphical-session.target
 After=graphical-session.target
 # However often it fails, it must be there when something is due.
@@ -7,8 +7,8 @@ StartLimitIntervalSec=0
 
 [Service]
 Type=dbus
-BusName=mobi.wilson.Epoch.Daemon
-ExecStart=%h/.local/bin/epochd
+BusName=io.github.solidsilver.ClickClock.Daemon
+ExecStart=%h/.local/bin/click-clockd
 # To wake the phone.
 AmbientCapabilities=CAP_WAKE_ALARM
 Restart=always

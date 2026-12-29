@@ -78,7 +78,7 @@ impl Phone {
         match (awake, self.hold) {
             (true, None) => {
                 // 4: sleep, 8: idle
-                let of = ("mobi.wilson.Epoch", 0u32, "An alarm", 12u32).to_variant();
+                let of = ("io.github.solidsilver.ClickClock", 0u32, "An alarm", 12u32).to_variant();
                 match call(&self.session, SESSION, "Inhibit", Some(&of)) {
                     Ok(got) => self.hold = got.child_value(0).get(),
                     Err(e) => eprintln!("can't keep the phone awake: {e}"),

@@ -6,7 +6,7 @@ mod sound;
 mod store;
 mod wake;
 
-use epoch_core::{Bell, Clock, Command, Event, Kind, Now, State, bus, words, words::Style};
+use click_clock_core::{Bell, Clock, Command, Event, Kind, Now, State, bus, words, words::Style};
 use gio::prelude::*;
 use glib::{ControlFlow, Variant};
 use notes::{About, Notes, Text};
@@ -25,13 +25,13 @@ const COVERED: Duration = Duration::from_millis(400);
 const CLOSED: Duration = Duration::from_secs(2);
 
 const ABOUT: &str = r#"<node>
-  <interface name="mobi.wilson.Epoch.Control">
+  <interface name="io.github.solidsilver.ClickClock.Control">
     <method name="Get"><arg name="state" type="s" direction="out"/></method>
     <method name="Do"><arg name="command" type="s" direction="in"/></method>
     <method name="Preview"><arg name="sound" type="s" direction="in"/></method>
     <signal name="Changed"><arg name="state" type="s"/></signal>
   </interface>
-  <interface name="mobi.wilson.Epoch.Clock">
+  <interface name="io.github.solidsilver.ClickClock.Clock">
     <!-- When the next alarm rings, in seconds since 1970, snoozed ones included. 0: none -->
     <property name="NextAlarm" type="x" access="read"/>
     <property name="NextAlarmName" type="s" access="read"/>
@@ -84,9 +84,9 @@ impl Service {
         let mut timers: Vec<_> = self.state.timers.iter().filter(|timer| !timer.is_paused()).collect();
         timers.sort_by_key(|timer| timer.left(now));
         // Not from what is left, which would be another second now and then.
-        let end = |timer: &epoch_core::Timer| match timer.run {
-            epoch_core::Run::Until(end) => (end.wall + 500) / 1000,
-            epoch_core::Run::Paused(_) => 0,
+        let end = |timer: &click_clock_core::Timer| match timer.run {
+            click_clock_core::Run::Until(end) => (end.wall + 500) / 1000,
+            click_clock_core::Run::Paused(_) => 0,
         };
         let timers: Vec<_> = timers.into_iter().map(|timer| (timer.name.clone(), end(timer))).collect();
         HashMap::from([
@@ -133,7 +133,7 @@ impl Service {
                 let kind = if bell.kind == Kind::Alarm { "alarm" } else { "timer" };
                 let title =
                     if bell.name.is_empty() { format!("Missed {kind}") } else { format!("Missed: {}", bell.name) };
-                let day = words::day(epoch_core::time::local(bell.at, &now.zone).date(), now);
+                let day = words::day(click_clock_core::time::local(bell.at, &now.zone).date(), now);
                 let at = style.at(bell.at, &now.zone);
                 let body = if day == "today" { format!("At {at}") } else { format!("On {day} at {at}") };
                 self.notes.show(
@@ -221,7 +221,7 @@ fn open_screen(shared: &Shared) {
     if service.screen_failed || service.screen.is_some() {
         return;
     }
-    let program = std::env::current_exe().map(|exe| exe.with_file_name("epoch-ring"));
+    let program = std::env::current_exe().map(|exe| exe.with_file_name("click-clock-ring"));
     match program.and_then(|program| std::process::Command::new(program).spawn()) {
         Ok(child) => {
             let id = child.id();
@@ -246,7 +246,7 @@ fn open_screen(shared: &Shared) {
             });
         }
         Err(e) => {
-            eprintln!("epoch-ring: {e}");
+            eprintln!("click-clock-ring: {e}");
             service.screen_failed = true
         }
     }
@@ -406,7 +406,7 @@ fn tick(shared: &Shared) {
     follow(shared, &events)
 }
 
-fn try_run(shared: &Shared, command: Command) -> epoch_core::Result {
+fn try_run(shared: &Shared, command: Command) -> click_clock_core::Result {
     let mut service = shared.borrow_mut();
     let now = service.clock.now();
     let events = service.state.run(command, &now);
@@ -481,10 +481,10 @@ fn answered(shared: &Shared, id: u32, button: Option<String>) {
             }
         }
         (Some(about), Some("default")) => {
-            let program = std::env::current_exe().map(|exe| exe.with_file_name("epoch"));
+            let program = std::env::current_exe().map(|exe| exe.with_file_name("click-clock"));
             match program.and_then(|program| std::process::Command::new(program).spawn()) {
                 Ok(child) => drop(glib::child_watch_add_local(glib::Pid(child.id() as _), |_, _| {})),
-                Err(e) => eprintln!("epoch: {e}"),
+                Err(e) => eprintln!("click-clock: {e}"),
             }
             if about == About::Ringing {
                 shared.borrow_mut().banner()

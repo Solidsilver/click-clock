@@ -1,4 +1,0 @@
-[D-BUS Service]
-Name=mobi.wilson.Epoch.Daemon
-Exec=/bin/false
-SystemdService=epochd.service

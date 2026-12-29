@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/io/github/solidsilver/ClickClock">
+    <file>icons/scalable/actions/click-clock-bell-symbolic.svg</file>
+    <file>icons/scalable/actions/click-clock-timer-symbolic.svg</file>
+    <file>icons/scalable/actions/click-clock-stopwatch-symbolic.svg</file>
+    <file>icons/scalable/actions/click-clock-settings-symbolic.svg</file>
+    <file>icons/scalable/actions/click-clock-plus-symbolic.svg</file>
+    <file>icons/scalable/actions/click-clock-pause-symbolic.svg</file>
+    <file>icons/scalable/actions/click-clock-play-symbolic.svg</file>
+    <file>icons/scalable/actions/click-clock-right-symbolic.svg</file>
+    <file>icons/scalable/actions/click-clock-erase-symbolic.svg</file>
+    <file>style.css</file>
+  </gresource>
+</gresources>

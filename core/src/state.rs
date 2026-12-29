@@ -80,7 +80,7 @@ pub struct Settings {
     pub again: u16,
     /// Minutes before an alarm. 0: no notice.
     pub notice: u16,
-    /// A name from `ACCENTS` in epoch-ui, or `system`.
+    /// A name from `ACCENTS` in click-clock-ui, or `system`.
     pub accent: String,
 }
 

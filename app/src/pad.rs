@@ -3,7 +3,7 @@ use crate::{
     App,
     parts::{self, column, label, line},
 };
-use epoch_ui::{
+use click_clock_ui::{
     adw::{self, prelude::*},
     core::{Command, LONGEST, Used},
     gtk::{self, Align, accessible::Property, gdk, glib},
@@ -93,7 +93,7 @@ pub fn open(app: &Rc<App>) {
     let pad = Rc::new(Pad { app: app.clone(), shown, typed: RefCell::default(), name, start });
     for (n, key) in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0", ""].into_iter().enumerate() {
         let button = if key.is_empty() {
-            parts::icon("epoch-erase-symbolic", "Delete a digit", &["key"])
+            parts::icon("click-clock-erase-symbolic", "Delete a digit", &["key"])
         } else {
             gtk::Button::builder().label(key).css_classes(["key", "digits"]).build()
         };

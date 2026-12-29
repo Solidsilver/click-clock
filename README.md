@@ -1,8 +1,8 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# Epoch
+# Click Clock
 
-Alarms, timers and a stopwatch for Linux phones, first for the OnePlus 6T with Phosh.
+Alarms, timers and a stopwatch for Linux phones, made first for a OnePlus 6T with Phosh. This is a beta.
 
 What you read is at the top, what you touch is at the bottom. The accent color is time that is left, or something that rings. Nothing else has it.
 
@@ -11,11 +11,11 @@ What you read is at the top, what you touch is at the bottom. The accent color i
 | Part | |
 | --- | --- |
 | [core](core/src/lib.rs) | What rings when. No clock, no interface, only rules and their [tests](core/tests/day.rs) |
-| [daemon](daemon/src/main.rs) | `epochd`, the service. Keeps everything, wakes the phone ([wake](daemon/src/wake.rs)), and plays and vibrates ([player](daemon/src/player.rs)) |
-| [ring](ring/src/main.rs) | `epoch-ring`, what the phone shows while something rings, over the lock screen |
-| [app](app/src/main.rs) | `epoch`, GTK4 and libadwaita. Only shows and asks: everything rings without it |
+| [daemon](daemon/src/main.rs) | `click-clockd`, the service. Keeps everything, wakes the phone ([wake](daemon/src/wake.rs)), and plays and vibrates ([player](daemon/src/player.rs)) |
+| [ring](ring/src/main.rs) | `click-clock-ring`, what the phone shows while something rings, over the lock screen |
+| [app](app/src/main.rs) | `click-clock`, GTK4 and libadwaita. Only shows and asks: everything rings without it |
 | [ui](ui/src/lib.rs) | What the last two share |
-| [design/mockups](design/mockups) | `epoch.html` is the design that the app follows |
+| [design/mockups](design/mockups) | `click-clock.html` is the design that the app follows |
 
 ## Build and install
 
@@ -38,7 +38,7 @@ sh build.sh                   # for Alpine-based systems such as postmarketOS
 sh install.sh user@phone      # copies it over SSH. Options for ssh can follow
 ```
 
-The build is for the CPU type of the computer. For an ARM64 phone, build on an ARM64 computer or set `EPOCH_PLATFORM=linux/arm64`.
+The build is for the CPU type of the computer. For an ARM64 phone, build on an ARM64 computer or set `CLICK_CLOCK_PLATFORM=linux/arm64`.
 
 ### Checks
 
@@ -46,7 +46,7 @@ The build is for the CPU type of the computer. For an ARM64 phone, build on an A
 
 ### Files
 
-It is installed in `~/.local/bin` as `epoch`, `epochd` and `epoch-ring`. Alarms and timers are in `~/.local/state/epoch/state.json`, copies of your own sounds in `~/.local/share/epoch/sounds`.
+It is installed in `~/.local/bin` as `click-clock`, `click-clockd` and `click-clock-ring`. Alarms and timers are in `~/.local/state/click-clock/state.json`, copies of your own sounds in `~/.local/share/click-clock/sounds`.
 
 ## Behaviour
 
@@ -61,7 +61,7 @@ It is installed in `~/.local/bin` as `epoch`, `epochd` and `epoch-ring`. Alarms 
 
 ## For other programs
 
-On the session bus, `mobi.wilson.Epoch.Daemon` at `/mobi/wilson/Epoch/Daemon` has the interface `mobi.wilson.Epoch.Clock`. Its properties say when they change:
+On the session bus, `io.github.solidsilver.ClickClock.Daemon` at `/io/github/solidsilver/ClickClock/Daemon` has the interface `io.github.solidsilver.ClickClock.Clock`. Its properties say when they change:
 
 | Property | Type | |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ On the session bus, `mobi.wilson.Epoch.Daemon` at `/mobi/wilson/Epoch/Daemon` ha
 | `Soon` | `b` | It rings now or within 10 seconds. The phone must not go back to sleep |
 
 ```sh
-busctl --user introspect mobi.wilson.Epoch.Daemon /mobi/wilson/Epoch/Daemon
+busctl --user introspect io.github.solidsilver.ClickClock.Daemon /io/github/solidsilver/ClickClock/Daemon
 ```
 
 ## Privacy
@@ -89,8 +89,8 @@ It has only run on one phone, a OnePlus 6T. There, morning alarms and timers ran
 
 ## How it was made
 
-Epoch was built largely with AI coding tools, mostly Claude Code. A person chose what to build, directed the design, and tried it on a real phone. Most of the code, tests, and docs were written by the tools.
+Click Clock was built largely with AI coding tools, mostly Claude Code. A person chose what to build, directed the design, and tried it on a real phone. Most of the code, tests, and docs were written by the tools.
 
-## Font
+## License
 
-Digits are from [Archivo](https://github.com/Omnibus-Type/Archivo), under the [Open Font License](pkg/fonts/EpochDigits-OFL.txt). [digits.py](tools/digits.py) makes them.
+Click Clock is free software under the [GNU General Public License](LICENSE), version 3 or (at your option) any later version. It comes with no warranty: also not that it wakes you. The font and the libraries have their own terms, see [CREDITS.md](CREDITS.md).

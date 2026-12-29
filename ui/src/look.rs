@@ -1,6 +1,6 @@
 //! Fonts, colors, and how the phone writes the time.
 use adw::prelude::*;
-use epoch_core::words::Style;
+use click_clock_core::words::Style;
 use gtk::{gdk, gio, glib};
 use std::path::PathBuf;
 
@@ -23,7 +23,7 @@ impl Color {
     }
 }
 
-/// Epoch's gold, then GNOME's own.
+/// Click Clock's gold, then GNOME's own.
 pub const ACCENTS: [(&str, &str, Color); 10] = [
     ("gold", "Gold", Color::hex(0xf5b83d)),
     ("blue", "Blue", Color::hex(0x3584e4)),
@@ -71,21 +71,21 @@ impl Palette {
 
 /// Call at startup.
 pub fn load() {
-    gio::resources_register_include!("epoch.gresource").expect("compiled in");
-    let data = [glib::user_data_dir()].into_iter().chain(glib::system_data_dirs()).map(|d| d.join("epoch/fonts"));
-    let given = std::env::var_os("EPOCH_FONTS").map(PathBuf::from);
+    gio::resources_register_include!("click-clock.gresource").expect("compiled in");
+    let data = [glib::user_data_dir()].into_iter().chain(glib::system_data_dirs()).map(|d| d.join("click-clock/fonts"));
+    let given = std::env::var_os("CLICK_CLOCK_FONTS").map(PathBuf::from);
     if let Some(folder) = given.into_iter().chain(data).find(|folder| folder.is_dir()) {
         for font in ["Medium", "SemiBold"] {
-            let path = folder.join(format!("EpochDigits-{font}.ttf"));
+            let path = folder.join(format!("ClickClockDigits-{font}.ttf"));
             if let Err(e) = pango::prelude::FontMapExt::add_font_file(&pangocairo::FontMap::default(), &path) {
                 eprintln!("{}: {e}", path.display())
             }
         }
     }
     let Some(display) = gdk::Display::default() else { return };
-    gtk::IconTheme::for_display(&display).add_resource_path("/mobi/wilson/Epoch/icons");
+    gtk::IconTheme::for_display(&display).add_resource_path("/io/github/solidsilver/ClickClock/icons");
     let css = gtk::CssProvider::new();
-    css.load_from_resource("/mobi/wilson/Epoch/style.css");
+    css.load_from_resource("/io/github/solidsilver/ClickClock/style.css");
     gtk::style_context_add_provider_for_display(&display, &css, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION)
 }
 
@@ -96,7 +96,7 @@ fn interface() -> Option<gio::Settings> {
 
 pub fn style() -> Style {
     #[cfg(debug_assertions)]
-    if std::env::var_os("EPOCH_LOOK_TWELVE").is_some() {
+    if std::env::var_os("CLICK_CLOCK_LOOK_TWELVE").is_some() {
         return Style { twelve: true };
     }
     Style { twelve: interface().is_some_and(|settings| settings.string("clock-format") == "12h") }

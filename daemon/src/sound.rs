@@ -1,4 +1,4 @@
-//! What rings: Epoch's own sounds, or a file.
+//! What rings: Click Clock's own sounds, or a file.
 use std::{f32::consts::TAU, fs::File, path::Path};
 use symphonia::core::{
     audio::SampleBuffer, codecs::DecoderOptions, errors::Error, formats::FormatOptions, io::MediaSourceStream,
@@ -141,7 +141,8 @@ pub fn load(name: &str) -> Sound {
             Err(e) => eprintln!("{name}: {e}"),
         }
     }
-    let name = if epoch_core::SOUNDS.iter().any(|(own, _)| *own == name) { name } else { epoch_core::SOUNDS[0].0 };
+    let name =
+        if click_clock_core::SOUNDS.iter().any(|(own, _)| *own == name) { name } else { click_clock_core::SOUNDS[0].0 };
     Sound { rate: RATE, samples: own(name) }
 }
 
@@ -155,7 +156,7 @@ mod tests {
 
     #[test]
     fn every_sound_can_be_heard() {
-        for (name, _) in epoch_core::SOUNDS {
+        for (name, _) in click_clock_core::SOUNDS {
             let sound = load(name);
             assert!(sound.samples.iter().all(|sample| sample.abs() <= 1.), "{name} is cut off");
             assert!(loudness(&sound) > 0.08, "{name}: {}", loudness(&sound));
@@ -167,7 +168,7 @@ mod tests {
 
     #[test]
     fn a_file_is_played_and_a_bad_one_replaced() {
-        let folder = std::env::temp_dir().join("epoch-sound");
+        let folder = std::env::temp_dir().join("click-clock-sound");
         std::fs::create_dir_all(&folder).unwrap();
         let wav = |name: &str, volume: f32| {
             let data: Vec<u8> = (0..16000)

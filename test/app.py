@@ -19,12 +19,12 @@ def tap(x, y, then=0.45):
 
 class App:
     def __init__(self, dark=True, twelve=False, tab="alarms"):
-        kept = pathlib.Path(os.environ["XDG_STATE_HOME"], "epoch/tab")
+        kept = pathlib.Path(os.environ["XDG_STATE_HOME"], "click-clock/tab")
         kept.parent.mkdir(parents=True, exist_ok=True); kept.write_text(tab)
         self.kept = kept
-        env = dict(os.environ, EPOCH_LOOK_NOW=now(), ADW_DEBUG_COLOR_SCHEME="prefer-dark" if dark else "prefer-light", ADW_DISABLE_PORTAL="1")
-        if twelve: env["EPOCH_LOOK_TWELVE"] = "1"
-        self.process = subprocess.Popen(["/tmp/epoch/epoch"], env=env)
+        env = dict(os.environ, CLICK_CLOCK_LOOK_NOW=now(), ADW_DEBUG_COLOR_SCHEME="prefer-dark" if dark else "prefer-light", ADW_DISABLE_PORTAL="1")
+        if twelve: env["CLICK_CLOCK_LOOK_TWELVE"] = "1"
+        self.process = subprocess.Popen(["/tmp/click-clock/click-clock"], env=env)
         wait(2.5)
 
     def end(self):

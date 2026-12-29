@@ -1,4 +1,4 @@
-//! Epoch: alarms, timers and a stopwatch. It only shows and asks: the service keeps everything and rings, with or without
+//! Click Clock: alarms, timers and a stopwatch. It only shows and asks: the service keeps everything and rings, with or without
 //! this window.
 mod alarms;
 mod editor;
@@ -10,7 +10,7 @@ mod timers;
 mod watch;
 mod wheel;
 
-use epoch_ui::{
+use click_clock_ui::{
     Client, adw,
     adw::prelude::*,
     core::{Command, Kind, words::Style},
@@ -26,9 +26,9 @@ use std::{
 };
 
 const TABS: [(&str, &str, &str); 3] = [
-    ("alarms", "Alarms", "epoch-bell-symbolic"),
-    ("timers", "Timers", "epoch-timer-symbolic"),
-    ("watch", "Stopwatch", "epoch-stopwatch-symbolic"),
+    ("alarms", "Alarms", "click-clock-bell-symbolic"),
+    ("timers", "Timers", "click-clock-timer-symbolic"),
+    ("watch", "Stopwatch", "click-clock-stopwatch-symbolic"),
 ];
 
 /// What every page can use.
@@ -166,7 +166,7 @@ impl App {
 
 /// Where the last tab is kept.
 fn kept() -> PathBuf {
-    glib::user_state_dir().join("epoch/tab")
+    glib::user_state_dir().join("click-clock/tab")
 }
 
 fn tabs(pages: &gtk::Stack) -> adw::ToggleGroup {
@@ -190,7 +190,7 @@ fn gone(app: &Rc<App>) -> gtk::Widget {
     again.set_halign(gtk::Align::Center);
     let page = adw::StatusPage::builder()
         .title("Nothing will ring")
-        .description("The service of Epoch isn’t running, so there are no alarms and no timers.")
+        .description("The service of Click Clock isn’t running, so there are no alarms and no timers.")
         .child(&again)
         .build();
     let app = app.clone();
@@ -217,10 +217,10 @@ fn build(program: &adw::Application) {
     };
     let window = adw::ApplicationWindow::builder()
         .application(program)
-        .title("Epoch")
+        .title("Click Clock")
         .default_width(360)
         .default_height(740)
-        .css_classes(["epoch"])
+        .css_classes(["click-clock"])
         .build();
     let pages = gtk::Stack::builder().vexpand(true).hhomogeneous(true).build();
     let rings = gtk::Label::builder().css_classes(["heading-big"]).ellipsize(gtk::pango::EllipsizeMode::End).build();
@@ -285,7 +285,7 @@ fn build(program: &adw::Application) {
     let all = parts::column(0);
     all.append(&app.pages);
     all.append(&parts::clamp(&bottom));
-    app.nav.add(&adw::NavigationPage::builder().title("Epoch").child(&all).build());
+    app.nav.add(&adw::NavigationPage::builder().title("Click Clock").child(&all).build());
     app.whole.add_named(&gtk::Box::default(), Some("wait"));
     app.whole.add_named(&app.nav, Some("here"));
     app.whole.add_named(&gone(&app), Some("gone"));
@@ -316,7 +316,7 @@ fn build(program: &adw::Application) {
 }
 
 fn main() -> glib::ExitCode {
-    let program = adw::Application::builder().application_id("mobi.wilson.Epoch").build();
+    let program = adw::Application::builder().application_id("io.github.solidsilver.ClickClock").build();
     program.connect_activate(build);
     let quit = gio::ActionEntry::builder("quit").activate(|program: &adw::Application, _, _| program.quit()).build();
     program.add_action_entries([quit]);

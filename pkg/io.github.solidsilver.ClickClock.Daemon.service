@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=io.github.solidsilver.ClickClock.Daemon
+Exec=/bin/false
+SystemdService=click-clockd.service

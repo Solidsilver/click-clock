@@ -84,6 +84,60 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
+name = "click-clock"
+version = "0.1.0"
+dependencies = [
+ "click-clock-ui",
+]
+
+[[package]]
+name = "click-clock-core"
+version = "0.1.0"
+dependencies = [
+ "jiff",
+ "libc",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "click-clock-ring"
+version = "0.1.0"
+dependencies = [
+ "click-clock-ui",
+ "gtk4-layer-shell",
+]
+
+[[package]]
+name = "click-clock-ui"
+version = "0.1.0"
+dependencies = [
+ "click-clock-core",
+ "glib-build-tools",
+ "gtk4",
+ "libadwaita",
+ "pango",
+ "pangocairo",
+ "serde_json",
+]
+
+[[package]]
+name = "click-clockd"
+version = "0.1.0"
+dependencies = [
+ "async-channel",
+ "click-clock-core",
+ "gio",
+ "glib",
+ "glib-unix",
+ "libc",
+ "libpulse-binding",
+ "serde",
+ "serde_json",
+ "symphonia",
+]
+
+[[package]]
 name = "concurrent-queue"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -116,60 +170,6 @@ dependencies = [
  "rustversion",
  "scopeguard",
  "simdutf8",
-]
-
-[[package]]
-name = "epoch"
-version = "0.1.0"
-dependencies = [
- "epoch-ui",
-]
-
-[[package]]
-name = "epoch-core"
-version = "0.1.0"
-dependencies = [
- "jiff",
- "libc",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "epoch-ring"
-version = "0.1.0"
-dependencies = [
- "epoch-ui",
- "gtk4-layer-shell",
-]
-
-[[package]]
-name = "epoch-ui"
-version = "0.1.0"
-dependencies = [
- "epoch-core",
- "glib-build-tools",
- "gtk4",
- "libadwaita",
- "pango",
- "pangocairo",
- "serde_json",
-]
-
-[[package]]
-name = "epochd"
-version = "0.1.0"
-dependencies = [
- "async-channel",
- "epoch-core",
- "gio",
- "glib",
- "glib-unix",
- "libc",
- "libpulse-binding",
- "serde",
- "serde_json",
- "symphonia",
 ]
 
 [[package]]

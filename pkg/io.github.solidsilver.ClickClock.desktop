@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Epoch
+Name=Click Clock
 GenericName=Clock
 Comment=Alarms, timers and a stopwatch
-Exec=epoch
-Icon=mobi.wilson.Epoch
+Exec=click-clock
+Icon=io.github.solidsilver.ClickClock
 Terminal=false
 Categories=GNOME;GTK;Utility;Clock;
 Keywords=alarm;timer;stopwatch;clock;

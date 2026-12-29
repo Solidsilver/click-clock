@@ -3,7 +3,7 @@ use crate::{
     App,
     parts::{self, column, label},
 };
-use epoch_ui::{
+use click_clock_ui::{
     adw::prelude::*,
     core::{Command, Now, State, words},
     gtk::{self, accessible::Property},
@@ -67,7 +67,7 @@ impl Page {
         time.set_xalign(0.5);
         time.set_margin_top(18);
         time.set_margin_bottom(10);
-        let (left, right) = (parts::big("Lap", "", false), parts::big("Start", "epoch-play-symbolic", true));
+        let (left, right) = (parts::big("Lap", "", false), parts::big("Start", "click-clock-play-symbolic", true));
         let acts = parts::actions(&[&left, &right]);
         acts.set_homogeneous(true);
         let root = column(0);
@@ -107,9 +107,9 @@ impl Page {
             self.left.set_visible(total > 0 || runs);
             parts::set_big(&self.left, if runs { "Lap" } else { "Reset" }, "");
             let (text, icon) = match (runs, total > 0) {
-                (true, _) => ("Stop", "epoch-pause-symbolic"),
-                (_, true) => ("Continue", "epoch-play-symbolic"),
-                _ => ("Start", "epoch-play-symbolic"),
+                (true, _) => ("Stop", "click-clock-pause-symbolic"),
+                (_, true) => ("Continue", "click-clock-play-symbolic"),
+                _ => ("Start", "click-clock-play-symbolic"),
             };
             parts::set_big(&self.right, text, icon)
         }

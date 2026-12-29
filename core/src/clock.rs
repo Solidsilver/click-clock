@@ -29,8 +29,8 @@ impl Clock {
         let mut clock = Self { zone: TimeZone::UTC, start, ahead: 0 };
         clock.read_zone();
         #[cfg(feature = "look")]
-        if let Ok(time) = std::env::var("EPOCH_LOOK_NOW") {
-            let time: jiff::civil::DateTime = time.parse().expect("EPOCH_LOOK_NOW");
+        if let Ok(time) = std::env::var("CLICK_CLOCK_LOOK_NOW") {
+            let time: jiff::civil::DateTime = time.parse().expect("CLICK_CLOCK_LOOK_NOW");
             let time = time.to_zoned(clock.zone.clone()).unwrap().timestamp().as_millisecond();
             clock.ahead = time - read(libc::CLOCK_REALTIME)
         }

@@ -5,7 +5,7 @@ use crate::{
     sounds,
     wheel::{self, Wheel},
 };
-use epoch_ui::{
+use click_clock_ui::{
     adw::{self, prelude::*},
     core::{Alarm, Change, Command, Days, Now, jiff::civil::Date, time, words},
     gtk::{self, Align, accessible::Property, glib},

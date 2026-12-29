@@ -4,7 +4,7 @@ use crate::{
     parts::{self, column, label, line},
     settings,
 };
-use epoch_ui::{
+use click_clock_ui::{
     adw::prelude::*,
     core::{Command, Now, Run, State, Timer, Used, words},
     gtk::{self, accessible::Property},
@@ -64,7 +64,7 @@ impl Row {
             let _ = paint::bar(c, area, (f64::from(width), f64::from(height)), &app.look.get(), &bar);
         });
         let bar = gtk::Button::builder().child(&area).css_classes(["bar"]).build();
-        let pause = parts::icon("epoch-pause-symbolic", "Pause", &["soft", "pause"]);
+        let pause = parts::icon("click-clock-pause-symbolic", "Pause", &["soft", "pause"]);
         let top = line(8);
         top.append(&bar);
         top.append(&pause);
@@ -130,8 +130,11 @@ impl Row {
         let old = self.shown.replace(shown);
         let shown = self.shown.borrow();
         if (&old.name, &old.until) != (&shown.name, &shown.until) {
-            let (icon, says) =
-                if shown.paused { ("epoch-play-symbolic", "Resume") } else { ("epoch-pause-symbolic", "Pause") };
+            let (icon, says) = if shown.paused {
+                ("click-clock-play-symbolic", "Resume")
+            } else {
+                ("click-clock-pause-symbolic", "Pause")
+            };
             self.pause.set_icon_name(icon);
             self.pause.update_property(&[Property::Label(&format!("{says} {}", shown.name))]);
             self.bar.update_property(&[Property::Label(&format!("{}, {}", shown.name, shown.until))])
@@ -154,7 +157,7 @@ impl Page {
         low.set_margin_top(14);
         let root = column(0);
         root.append(&parts::scroll(None, &low));
-        let (add, gear) = (parts::big("New timer", "epoch-plus-symbolic", true), settings::button(app));
+        let (add, gear) = (parts::big("New timer", "click-clock-plus-symbolic", true), settings::button(app));
         let weak = Rc::downgrade(app);
         add.connect_clicked(move |_| {
             if let Some(app) = weak.upgrade() {

@@ -1,5 +1,5 @@
 //! Whole days and nights, as the service runs them.
-use epoch_core::{
+use click_clock_core::{
     Alarm, Command, Days, EARLY, Event, Kind, Now, Settings, State, Used,
     jiff::{civil::DateTime, tz::TimeZone},
     time::{DAY, HOUR, MINUTE, SECOND},

@@ -1,8 +1,9 @@
 [package]
-name = "epoch-core"
+name = "click-clock-core"
 version = "0.1.0"
 edition = "2024"
-description = "Alarms, timers and the stopwatch of Epoch: when what rings. No interface, no clock of its own"
+license = "GPL-3.0-or-later"
+description = "Alarms, timers and the stopwatch of Click Clock: when what rings. No interface, no clock of its own"
 
 [dependencies]
 libc = "0.2"
@@ -10,7 +11,7 @@ jiff = { version = "0.2", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
 
 [features]
-# For test.sh: starts at the time in EPOCH_LOOK_NOW.
+# For test.sh: starts at the time in CLICK_CLOCK_LOOK_NOW.
 look = []
 
 [dev-dependencies]

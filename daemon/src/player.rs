@@ -186,7 +186,7 @@ struct Before {
 
 impl Before {
     fn path() -> PathBuf {
-        glib::user_state_dir().join("epoch/speaker.json")
+        glib::user_state_dir().join("click-clock/speaker.json")
     }
 
     fn read() -> Option<Self> {
@@ -311,9 +311,9 @@ impl Output {
     fn connect() -> Res<Self> {
         let mut main = Mainloop::new().ok_or("no main loop")?;
         let mut about = Proplist::new().ok_or("no properties")?;
-        let _ = about.set_str(properties::APPLICATION_NAME, "Epoch");
-        let _ = about.set_str(properties::APPLICATION_ID, "mobi.wilson.Epoch");
-        let mut context = Context::new_with_proplist(&main, "Epoch", &about).ok_or("no context")?;
+        let _ = about.set_str(properties::APPLICATION_NAME, "Click Clock");
+        let _ = about.set_str(properties::APPLICATION_ID, "io.github.solidsilver.ClickClock");
+        let mut context = Context::new_with_proplist(&main, "Click Clock", &about).ok_or("no context")?;
         context.connect(None, ContextFlags::NOFLAGS, None).map_err(|e| e.to_string().unwrap_or_default())?;
         let end = Instant::now() + Duration::from_secs(5);
         loop {

@@ -1,5 +1,5 @@
 //! Small parts that several pages use.
-use epoch_ui::{
+use click_clock_ui::{
     adw,
     adw::prelude::*,
     gtk::{self, Align, Orientation, accessible::Property},

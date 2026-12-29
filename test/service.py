@@ -2,8 +2,8 @@
 import array, math, pathlib, subprocess, time
 from phone import *
 
-ring = pathlib.Path("/tmp/epoch/epoch-ring")
-kept = ring.with_name("epoch-ring.real")
+ring = pathlib.Path("/tmp/click-clock/click-clock-ring")
+kept = ring.with_name("click-clock-ring.real")
 
 
 def pactl(*of): return subprocess.run(["pactl", *of], capture_output=True, text=True, check=True).stdout
@@ -108,7 +108,7 @@ check("and isn't snoozed by itself", [bell["name"] for bell in get()["ringing"]]
 do(Stop=None)
 wait(1)
 check("the volume from before both", level("phone") == (20, True), level("phone"))
-second = subprocess.run(["/tmp/epoch/epochd"], capture_output=True, text=True, timeout=5)
+second = subprocess.run(["/tmp/click-clock/click-clockd"], capture_output=True, text=True, timeout=5)
 check("only one service", "is taken" in second.stderr, second)
 service.end()
 

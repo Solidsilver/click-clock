@@ -1,5 +1,5 @@
 //! Notifications.
-use epoch_core::Kind;
+use click_clock_core::Kind;
 use gio::{Cancellable, DBusCallFlags as Flags, DBusConnection, prelude::*};
 use glib::{Variant, VariantDict};
 
@@ -41,9 +41,9 @@ impl Notes {
         let urgent = about == About::Ringing;
         let hints = VariantDict::new(None);
         hints.insert("urgency", if urgent { 2u8 } else { 1u8 });
-        hints.insert("desktop-entry", "mobi.wilson.Epoch");
+        hints.insert("desktop-entry", "io.github.solidsilver.ClickClock");
         if urgent {
-            // Epoch makes the sound and the vibration.
+            // Click Clock makes the sound and the vibration.
             hints.insert("suppress-sound", true);
             hints.insert("x-phosh-fb-profile", "silent");
             hints.insert("category", "x-gnome.alarm")
@@ -51,9 +51,9 @@ impl Notes {
         let mut buttons = vec!["default", "Open"];
         buttons.extend(text.buttons.iter().flat_map(|(id, label)| [*id, *label]));
         let of = [
-            "Epoch".to_variant(),
+            "Click Clock".to_variant(),
             0u32.to_variant(),
-            "mobi.wilson.Epoch".to_variant(),
+            "io.github.solidsilver.ClickClock".to_variant(),
             text.title.to_variant(),
             text.body.to_variant(),
             buttons.to_variant(),

@@ -1,4 +1,4 @@
-"""Stand-ins for the parts of the phone that Epoch talks to, and what they were asked to do."""
+"""Stand-ins for the parts of the phone that Click Clock talks to, and what they were asked to do."""
 import json, os, subprocess, time
 import gi
 gi.require_version("Gio", "2.0")
@@ -84,7 +84,7 @@ def wait(seconds, until=lambda: False):
 
 def call(method, of, reply):
     done = []
-    session.call("mobi.wilson.Epoch.Daemon", "/mobi/wilson/Epoch/Daemon", "mobi.wilson.Epoch.Control", method, of, None, 0, 5000, None, lambda bus, result: done.append(result))
+    session.call("io.github.solidsilver.ClickClock.Daemon", "/io/github/solidsilver/ClickClock/Daemon", "io.github.solidsilver.ClickClock.Control", method, of, None, 0, 5000, None, lambda bus, result: done.append(result))
     wait(5, lambda: done)
     return session.call_finish(done[0])
 
@@ -102,7 +102,7 @@ def get():
 
 def clock(name):
     done = []
-    session.call("mobi.wilson.Epoch.Daemon", "/mobi/wilson/Epoch/Daemon", "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", ("mobi.wilson.Epoch.Clock", name)), None, 0, 5000, None,
+    session.call("io.github.solidsilver.ClickClock.Daemon", "/io/github/solidsilver/ClickClock/Daemon", "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", ("io.github.solidsilver.ClickClock.Clock", name)), None, 0, 5000, None,
                  lambda bus, result: done.append(result))
     wait(5, lambda: done)
     return session.call_finish(done[0]).unpack()[0]
@@ -118,11 +118,11 @@ def notes(urgent=False):
 
 
 class Service:
-    """epochd, at the time of day that is given."""
+    """click-clockd, at the time of day that is given."""
     def __init__(self, now):
-        self.process = subprocess.Popen(["/tmp/epoch/epochd"], env=dict(os.environ, EPOCH_LOOK_NOW=now))
-        up = lambda: session.call_sync("org.freedesktop.DBus", "/", "org.freedesktop.DBus", "NameHasOwner", GLib.Variant("(s)", ("mobi.wilson.Epoch.Daemon",)), None, 0, 1000, None).unpack()[0]
-        if not wait(5, up): raise SystemExit("epochd doesn't start")
+        self.process = subprocess.Popen(["/tmp/click-clock/click-clockd"], env=dict(os.environ, CLICK_CLOCK_LOOK_NOW=now))
+        up = lambda: session.call_sync("org.freedesktop.DBus", "/", "org.freedesktop.DBus", "NameHasOwner", GLib.Variant("(s)", ("io.github.solidsilver.ClickClock.Daemon",)), None, 0, 1000, None).unpack()[0]
+        if not wait(5, up): raise SystemExit("click-clockd doesn't start")
 
     def end(self, kill=False):
         self.process.kill() if kill else self.process.terminate()

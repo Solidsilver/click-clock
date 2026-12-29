@@ -4,7 +4,7 @@ use crate::{
     parts::{self, column, label, line},
     settings,
 };
-use epoch_ui::{
+use click_clock_ui::{
     adw::prelude::*,
     core::{Alarm, Command, Kind, Now, State, words, words::Style},
     gtk::{self, Align, accessible::Property},
@@ -166,7 +166,7 @@ impl Page {
         let list = column(0);
         let root = column(0);
         root.append(&parts::scroll(Some(high.upcast_ref()), &list));
-        let (add, gear) = (parts::big("New alarm", "epoch-plus-symbolic", true), settings::button(app));
+        let (add, gear) = (parts::big("New alarm", "click-clock-plus-symbolic", true), settings::button(app));
         let acts = parts::actions(&[&add, &gear]);
         root.append(&parts::clamp(&acts));
         let weak = Rc::downgrade(app);
@@ -219,7 +219,7 @@ impl Page {
                 if self.hero.label() != wait {
                     self.hero.set_markup(&wait)
                 }
-                let day = words::day(epoch_ui::core::time::local(at, &now.zone).date(), now);
+                let day = words::day(click_clock_ui::core::time::local(at, &now.zone).date(), now);
                 let name = if name.is_empty() { "Alarm" } else { name };
                 parts::set(&self.about, &format!("{name}, {day} {}", style.at(at, &now.zone)))
             }

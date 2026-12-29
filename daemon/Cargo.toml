@@ -1,11 +1,12 @@
 [package]
-name = "epochd"
+name = "click-clockd"
 version = "0.1.0"
 edition = "2024"
+license = "GPL-3.0-or-later"
 description = "Wakes the phone and rings, whether the app is open or not"
 
 [dependencies]
-epoch-core = { path = "../core" }
+click-clock-core = { path = "../core" }
 async-channel = "2"
 gio = "0.22"
 glib = { version = "0.22", features = ["v2_80"] }
@@ -17,5 +18,5 @@ serde_json = "1"
 symphonia = { version = "0.5", default-features = false, features = ["aac", "flac", "isomp4", "mp3", "ogg", "pcm", "vorbis", "wav"] }
 
 [features]
-# For test.sh: starts at the time in EPOCH_LOOK_NOW.
-look = ["epoch-core/look"]
+# For test.sh: starts at the time in CLICK_CLOCK_LOOK_NOW.
+look = ["click-clock-core/look"]

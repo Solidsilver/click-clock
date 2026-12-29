@@ -1,7 +1,7 @@
 //! Timers of the kernel. One of them wakes the phone from sleep.
 //!
-//! This is all that Epoch asks of the phone to wake up. Something more reliable can take its place here.
-use epoch_core::Due;
+//! This is all that Click Clock asks of the phone to wake up. Something more reliable can take its place here.
+use click_clock_core::Due;
 use std::{
     fs::File,
     io::{self, Read},

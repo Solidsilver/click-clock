@@ -1,12 +1,13 @@
 [package]
-name = "epoch"
+name = "click-clock"
 version = "0.1.0"
 edition = "2024"
+license = "GPL-3.0-or-later"
 description = "Alarms, timers and a stopwatch"
 
 [dependencies]
-epoch-ui = { path = "../ui" }
+click-clock-ui = { path = "../ui" }
 
 [features]
 # For test.sh
-look = ["epoch-ui/look"]
+look = ["click-clock-ui/look"]
