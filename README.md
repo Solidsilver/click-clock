@@ -86,9 +86,11 @@ It has only run on one phone, a OnePlus 6T. There, timers rang from the speaker,
 - Headphones
 - The power button while it rings
 
-## How it was made
+## AI use
 
-Click Clock was built largely with AI coding tools, mostly Claude Code. A person chose what to build, directed the design, and tried it on a real phone. Most of the code, tests, and docs were written by the tools.
+<a href="https://0rwx.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/ai-use/AI-X-dark.svg"><img src="docs/ai-use/AI-X-light.svg" alt="0rwx: X, AI made" width="96"></picture></a>
+
+This project is rated **X (AI made)** on the [0rwx scale](https://0rwx.com/). The code was written with Claude Opus 5.6 and checked by Gemini 4 Neon, directed and tried out by a person but not reviewed line by line.
 
 ## License
 
