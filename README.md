@@ -1,99 +1,71 @@
+<div align="center">
+
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
 # Click Clock
 
-Alarms, timers and a stopwatch for Linux phones, made first for a OnePlus 6T with Phosh. This is a beta.
+Alarms, timers and a stopwatch for Linux phones.
 
-What you read is at the top, what you touch is at the bottom. The accent color is time that is left, or something that rings. Nothing else has it.
+![Status: Beta](https://img.shields.io/badge/status-beta-blue) [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-![Alarms, one day of an alarm, timers, and an alarm that rings](docs/app.png)
+[Install](#install) · [Development](#development) · [AI use](#ai-use) · [Credits](CREDITS.md)
 
-| Part | |
-| --- | --- |
-| [core](core/src/lib.rs) | What rings when. No clock, no interface, only rules and their [tests](core/tests/day.rs) |
-| [daemon](daemon/src/main.rs) | `click-clockd`, the service. Keeps everything, wakes the phone ([wake](daemon/src/wake.rs)), and plays and vibrates ([player](daemon/src/player.rs)) |
-| [ring](ring/src/main.rs) | `click-clock-ring`, what the phone shows while something rings, over the lock screen |
-| [app](app/src/main.rs) | `click-clock`, GTK4 and libadwaita. Only shows and asks: everything rings without it |
-| [ui](ui/src/lib.rs) | What the last two share |
-| [design/mockups](design/mockups) | `click-clock.html` is the design that the app follows |
+</div>
 
-## Build and install
+- Skip the next alarm or change its time for one day without changing your weekly schedule.
+- Run several timers at once and record laps with the stopwatch.
+- Tap to snooze or slide to stop an alarm from the lock screen.
 
-It needs Linux with systemd, and a Phosh or other Wayland desktop with layer shell. To build it: Rust 1.93 or later, GTK 4.16, libadwaita 1.10, Pango 1.56, gtk4-layer-shell and PulseAudio's library.
+![Alarms, a one-day change, timers and a ringing alarm](docs/app.png)
+
+You can close the app and your alarms and timers will still ring. **After a restart, log in before you rely on an alarm.** The background service starts with your user session.
+
+So far, Click Clock has only been tested on a OnePlus 6T running Phosh. Keep a backup alarm until you’ve tested yours with the phone asleep.
+
+## Install
+
+The phone needs systemd and a Wayland desktop that supports layer shell, such as Phosh.
+
+### From another computer
+
+For an Alpine-based phone running systemd, use Docker to build and SSH to install. Replace `user@phone` with your phone’s SSH login and address.
 
 ```sh
-# Alpine or postmarketOS
+sh build.sh
+sh install.sh user@phone
+```
+
+The build defaults to your computer’s CPU architecture. For an ARM64 phone on a different architecture, use `CLICK_CLOCK_PLATFORM=linux/arm64 sh build.sh` for the first build.
+
+### On the phone
+
+A native build needs Rust 1.93+, Cargo, pkg-config and the development files for GTK 4.16+, libadwaita 1.10+, Pango 1.56+, gtk4-layer-shell and libpulse. On Alpine-based systems, install them with
+
+```sh
 sudo apk add rust cargo pkgconf gtk4.0-dev libadwaita-dev gtk4-layer-shell-dev pulseaudio-dev
+```
 
+Build and install as your regular user.
+
+```sh
 cargo build --release --locked --workspace
-sh install.sh                 # for your user, in ~/.local. No root needed
+sh install.sh
 ```
 
-### On a phone, from another computer
+Both methods install the programs in `~/.local/bin` and enable the background service. Check that it’s running with `systemctl --user status click-clockd.service`.
 
-With Docker, no other packages are needed. The first run builds an Alpine image, which takes a while.
+## Development
 
-```sh
-sh build.sh                   # for Alpine-based systems such as postmarketOS
-sh install.sh user@phone      # copies it over SSH. Options for ssh can follow
-```
-
-The build is for the CPU type of the computer. For an ARM64 phone, build on an ARM64 computer or set `CLICK_CLOCK_PLATFORM=linux/arm64`.
-
-### Checks
-
-`sh test.sh` runs the linters, the tests, the service, and the app used by a pointer in a headless Phosh compositor. It needs Docker, and leaves pictures in `target/look`.
-
-### Files
-
-It is installed in `~/.local/bin` as `click-clock`, `click-clockd` and `click-clock-ring`. Alarms and timers are in `~/.local/state/click-clock/state.json`, copies of your own sounds in `~/.local/share/click-clock/sounds`.
-
-## Behaviour
-
-- **Sound:** always, however quiet or muted the phone is: from the speaker, louder over 30 seconds, and the volume is as before afterwards. Headphones can ring too. In a call it is quiet until the call ends.
-- **Screen:** full screen when the phone is locked or dark, a banner when it is in use. Snooze is a tap, stop is a slide.
-- **Buttons:** a volume key snoozes, the power button silences for 30 seconds. The alert slider does nothing.
-- **Nobody there:** after 10 minutes an alarm snoozes by itself, three times, and then says that it was missed. Also if the phone was off.
-- **One day:** a repeating alarm can ring at another time or not at all on its next day, and is as usual after that.
-- **Time:** alarms follow the time zone and the clock. Timers don't care about either, and survive a restart.
-- **If something fails:** without its ringing screen there is a banner, without a sound server feedbackd plays. After a crash the service is back within a second or two and goes on ringing.
-- **Not without a login:** after a restart of the phone, nothing rings until its user has logged in.
-
-## For other programs
-
-On the session bus, `io.github.solidsilver.ClickClock.Daemon` at `/io/github/solidsilver/ClickClock/Daemon` has the interface `io.github.solidsilver.ClickClock.Clock`. Its properties say when they change:
-
-| Property | Type | |
-| --- | --- | --- |
-| `NextAlarm` | `x` | When it rings, in seconds since 1970, snoozed ones included. 0: none |
-| `NextAlarmName` | `s` | |
-| `Timers` | `a(sx)` | The running ones, the next one first: name, and when it rings |
-| `Ringing` | `b` | |
-| `Soon` | `b` | It rings now or within 10 seconds. The phone must not go back to sleep |
-
-```sh
-busctl --user introspect io.github.solidsilver.ClickClock.Daemon /io/github/solidsilver/ClickClock/Daemon
-```
-
-## Privacy
-
-No accounts, no analytics, and it never uses the network.
-
-## Not tested yet
-
-It has only run on one phone, a OnePlus 6T. There, timers rang from the speaker, over the lock screen and as a banner, and a morning alarm rang on time after six hours of sleep. The battery lost 1 to 3% in such a night. **Keep a second alarm until you trust it on yours.** Still to be seen:
-
-- Headphones
-- The power button while it rings
+Run `sh test.sh` with Docker to check formatting, run Clippy and the Rust tests, and test the service and app under headless Phoc. Logs and screenshots go in `target/look/`.
 
 ## AI use
 
 <a href="https://0rwx.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/ai-use/AI-X-dark.svg"><img src="docs/ai-use/AI-X-light.svg" alt="0rwx: X, AI made" width="96"></picture></a>
 
-This project is rated **X (AI made)** on the [0rwx scale](https://0rwx.com/). The code, tests and docs were written with Claude Opus 5.6, and Gemini 4 Neon looked for bugs. I haven't reviewed the code line by line.
+This project is rated **X (AI made)** on the [0rwx scale](https://0rwx.com/). The code and tests were written with Claude Opus 5.6, this README with GPT 6.3 Astra, and Gemini 4 Neon looked for bugs. I haven't reviewed the code line by line.
 
 I decided how alarms behave and what to leave out, shaped the design through mockups before any code was written, and tried it on my own phone, which now wakes me up.
 
 ## License
 
-Click Clock is free software under the [GNU General Public License](LICENSE), version 3 or (at your option) any later version. It comes with no warranty: also not that it wakes you. The font and the libraries have their own terms, see [CREDITS.md](CREDITS.md).
+Click Clock is licensed under the [GNU GPL, version 3 or later](LICENSE), without warranty. See [Credits](CREDITS.md) for third-party licenses.
