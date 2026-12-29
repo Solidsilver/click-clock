@@ -81,11 +81,10 @@ No accounts, no analytics, and it never uses the network.
 
 ## Not tested yet
 
-It has only run on one phone, a OnePlus 6T. There, morning alarms and timers rang, from the speaker, over the lock screen and as a banner. **Keep a second alarm until you trust it on yours.** Still to be seen:
+It has only run on one phone, a OnePlus 6T. There, timers rang from the speaker, over the lock screen and as a banner, and a morning alarm rang on time after six hours of sleep. The battery lost 1 to 3% in such a night. **Keep a second alarm until you trust it on yours.** Still to be seen:
 
 - Headphones
 - The power button while it rings
-- Drain of the battery overnight
 
 ## How it was made
 
