@@ -19,7 +19,7 @@ What you read is at the top, what you touch is at the bottom. The accent color i
 
 ## Build and install
 
-It needs Linux with systemd, and a Phosh or other Wayland desktop with layer shell. To build it: Rust 1.92 or later, GTK 4.16, libadwaita 1.10, Pango 1.56, gtk4-layer-shell and PulseAudio's library.
+It needs Linux with systemd, and a Phosh or other Wayland desktop with layer shell. To build it: Rust 1.93 or later, GTK 4.16, libadwaita 1.10, Pango 1.56, gtk4-layer-shell and PulseAudio's library.
 
 ```sh
 # Alpine or postmarketOS
