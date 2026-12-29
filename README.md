@@ -58,6 +58,8 @@ Both methods install the programs in `~/.local/bin` and enable the background se
 
 Run `sh test.sh` with Docker to check formatting, run Clippy and the Rust tests, and test the service and app under headless Phoc. Logs and screenshots go in `target/look/`.
 
+If you have [just](https://just.systems/), `just` lists shortcuts for this and other tasks.
+
 ## AI use
 
 <a href="https://0rwx.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/ai-use/AI-X-dark.svg"><img src="docs/ai-use/AI-X-light.svg" alt="0rwx: X, AI made" width="96"></picture></a>

@@ -1,8 +1,4 @@
-"""Writes THIRD_PARTY_LICENSES.txt: the license texts of every Rust crate built into Click Clock.
-
-Run after changing dependencies:  sh cargo.sh fetch, then in the same container
-  docker run --rm -v click-clock-cargo:/root/.cargo/registry -v "$PWD:/src" -w /src click-clock-build python3 tools/licenses.py
-"""
+"""Writes THIRD_PARTY_LICENSES.txt: the license texts of every Rust crate built into Click Clock. Run it with `just licenses`."""
 import collections, json, pathlib, subprocess
 
 NAMES = ("LICENSE", "LICENCE", "COPYING", "NOTICE", "UNLICENSE", "COPYRIGHT")

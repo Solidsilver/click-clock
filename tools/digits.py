@@ -1,5 +1,4 @@
-"""Makes pkg/fonts/ClickClockDigits-*.ttf: the digits of Archivo, wide and all of the same width. Needs fonttools, and as
-archivo.ttf in this folder Archivo[wdth,wght].ttf from https://github.com/google/fonts/tree/main/ofl/archivo."""
+"""Makes pkg/fonts/ClickClockDigits-*.ttf: the digits of Archivo, wide and all of the same width. Run it with `just digits`."""
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 from fontTools import subset
