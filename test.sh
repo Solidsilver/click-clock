@@ -3,6 +3,8 @@
 # test.sh service, or test.sh app: only that.
 set -eu
 cd "$(dirname "$0")"
+# Before the container makes target, as root
+mkdir -p target/look
 features=click-clockd/look,click-clock/look,click-clock-ring/look
 sh cargo.sh fetch --locked
 sh cargo.sh build --locked --workspace --features $features --target-dir target/look-build & build=$!
@@ -12,7 +14,6 @@ if [ -z "${1:-}" ]; then
  sh cargo.sh test --locked --workspace
 fi
 wait $build
-mkdir -p target/look
 in_phone() {
  docker run --rm --security-opt seccomp=unconfined --cap-add WAKE_ALARM -v "$PWD/test:/test:ro" -v "$PWD/pkg/fonts:/fonts:ro" -v "$PWD/target/look:/look" \
  -v "$PWD/target/look-build/debug:/built:ro" -e RUN="$1" click-clock-build sh -c '

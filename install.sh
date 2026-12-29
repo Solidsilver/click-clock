@@ -3,16 +3,18 @@
 # Everything is checked before anything is replaced, and a failed install puts the old files back.
 #   install.sh                            on this computer, from "cargo build --release"
 #   install.sh user@phone [ssh options]   on a phone over SSH, from "sh build.sh"
+# In a downloaded release, both take the programs that came with it.
 set -eu
 cd "$(dirname "$0")"
-from=target/release
-[ $# = 0 ] || from=target/phone/release
+from=target/release lib=
+[ $# = 0 ] || { from=target/phone/release; lib=target/phone/lib; }
+[ ! -d programs ] || { from=programs; lib=programs; }
 stage=$(mktemp -d); trap 'rm -rf "$stage"' EXIT
 for program in click-clock click-clockd click-clock-ring; do
   [ -x "$from/$program" ] || { echo "$from/$program is missing. Build it first." >&2; exit 1; }
   cp "$from/$program" "$stage"
 done
-[ $# = 0 ] || cp target/phone/lib/libgtk4-layer-shell.so.0 "$stage"
+[ -z "$lib" ] || cp "$lib/libgtk4-layer-shell.so.0" "$stage"
 cp -R pkg/. "$stage"
 there() {
   if [ $# = 1 ]; then sh -c "$1"; return; fi
@@ -41,7 +43,7 @@ sed -i "s|^Exec=.*|Exec=$bin/click-clock|" io.github.solidsilver.ClickClock.desk
 files="io.github.solidsilver.ClickClock.svg $share/icons/hicolor/scalable/apps/io.github.solidsilver.ClickClock.svg"
 for f in fonts/*; do files="$files
 $f $share/click-clock/$f"; done
-# Only from another computer: not every phone has it
+# Not every phone has it. Whoever builds on the phone does
 if [ -e libgtk4-layer-shell.so.0 ]; then files="$files
 libgtk4-layer-shell.so.0 $share/click-clock/lib/libgtk4-layer-shell.so.0"; fi
 files="$files
