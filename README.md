@@ -90,7 +90,13 @@ It has only run on one phone, a OnePlus 6T. There, timers rang from the speaker,
 
 <a href="https://0rwx.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/ai-use/AI-X-dark.svg"><img src="docs/ai-use/AI-X-light.svg" alt="0rwx: X, AI made" width="96"></picture></a>
 
-This project is rated **X (AI made)** on the [0rwx scale](https://0rwx.com/). The code was written with Claude Opus 5.6 and checked by Gemini 4 Neon, directed and tried out by a person but not reviewed line by line.
+This project is rated **X (AI made)** on the [0rwx scale](https://0rwx.com/). The code, tests and docs were written with Claude Opus 5.6, and Gemini 4 Neon looked for bugs. No person reviewed the code line by line.
+
+A person directed it:
+
+- **What it does:** decided how alarms behave, such as that they always sound, full screen or a banner, changes for a single day, no world clock, and timers on the dark clock.
+- **How it looks:** went through mockups before any code was written, and asked for a native look, everything within reach of a thumb, a bar at the bottom that never moves, and a choice of accent color.
+- **Whether it works:** tried it on a real phone, and wakes up to it.
 
 ## License
 
