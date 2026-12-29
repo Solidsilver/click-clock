@@ -17,15 +17,34 @@ What you read is at the top, what you touch is at the bottom. The accent color i
 | [ui](ui/src/lib.rs) | What the last two share |
 | [design/mockups](design/mockups) | `epoch.html` is the design that the app follows |
 
-## Build
+## Build and install
 
-Needs Docker and the `wilson-rust` image of the op6t-nura repository.
+It needs Linux with systemd, and a Phosh or other Wayland desktop with layer shell. To build it: Rust 1.92 or later, GTK 4.16, libadwaita 1.10, Pango 1.56, gtk4-layer-shell and PulseAudio's library.
 
 ```sh
-sh test.sh                 # lints, tests, the service, and the app used by a pointer, with pictures in target/look
-sh build.sh
-sh install.sh [address]    # to the phone, for its user. No root needed
+# Alpine or postmarketOS
+sudo apk add rust cargo pkgconf gtk4.0-dev libadwaita-dev gtk4-layer-shell-dev pulseaudio-dev
+
+cargo build --release --locked --workspace
+sh install.sh                 # for your user, in ~/.local. No root needed
 ```
+
+### On a phone, from another computer
+
+With Docker, no other packages are needed. The first run builds an Alpine image, which takes a while.
+
+```sh
+sh build.sh                   # for Alpine-based systems such as postmarketOS
+sh install.sh user@phone      # copies it over SSH. Options for ssh can follow
+```
+
+The build is for the CPU type of the computer. For an ARM64 phone, build on an ARM64 computer or set `EPOCH_PLATFORM=linux/arm64`.
+
+### Checks
+
+`sh test.sh` runs the linters, the tests, the service, and the app used by a pointer in a headless Phosh compositor. It needs Docker, and leaves pictures in `target/look`.
+
+### Files
 
 It is installed in `~/.local/bin` as `epoch`, `epochd` and `epoch-ring`. Alarms and timers are in `~/.local/state/epoch/state.json`, copies of your own sounds in `~/.local/share/epoch/sounds`.
 
@@ -56,14 +75,21 @@ On the session bus, `mobi.wilson.Epoch.Daemon` at `/mobi/wilson/Epoch/Daemon` ha
 busctl --user introspect mobi.wilson.Epoch.Daemon /mobi/wilson/Epoch/Daemon
 ```
 
+## Privacy
+
+No accounts, no analytics, and it never uses the network.
+
 ## Not tested yet
 
-On the OnePlus 6T, a timer rang from the speaker over the lock screen and as a banner, was stopped from both, and the volume was as before afterwards. Still to be seen there:
+It has only run on one phone, a OnePlus 6T. There, morning alarms and timers rang, from the speaker, over the lock screen and as a banner. **Keep a second alarm until you trust it on yours.** Still to be seen:
 
-- Ringing on time after hours of sleep. After 2 minutes of it, the alarm rang on the second
 - Headphones
 - The power button while it rings
 - Drain of the battery overnight
+
+## How it was made
+
+Epoch was built largely with AI coding tools, mostly Claude Code. A person chose what to build, directed the design, and tried it on a real phone. Most of the code, tests, and docs were written by the tools.
 
 ## Font
 

@@ -1,14 +1,29 @@
 #!/bin/sh
-# Copies the built programs to the phone, for its user only, and starts the service. No root needed.
+# Installs the built programs for one user, and starts the service. No root needed.
 # Everything is checked before anything is replaced, and a failed install puts the old files back.
-# install.sh [address]
+#   install.sh                            on this computer, from "cargo build --release"
+#   install.sh user@phone [ssh options]   on a phone over SSH, from "sh build.sh"
 set -eu
 cd "$(dirname "$0")"
+from=target/release
+[ $# = 0 ] || from=target/phone/release
 stage=$(mktemp -d); trap 'rm -rf "$stage"' EXIT
-cp target/phone/release/epoch target/phone/release/epochd target/phone/release/epoch-ring target/phone/lib/libgtk4-layer-shell.so.0 "$stage"
+for program in epoch epochd epoch-ring; do
+  [ -x "$from/$program" ] || { echo "$from/$program is missing. Build it first." >&2; exit 1; }
+  cp "$from/$program" "$stage"
+done
+[ $# = 0 ] || cp target/phone/lib/libgtk4-layer-shell.so.0 "$stage"
 cp -R pkg/. "$stage"
-COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C "$stage" . |
-ssh -o ConnectTimeout=10 -o BatchMode=yes -o HostKeyAlias=wilson "user@${1:-wilson}" 'set -eu
+there() {
+  if [ $# = 1 ]; then sh -c "$1"; return; fi
+  script=$1; shift
+  ssh -o ConnectTimeout=10 "$@" "$script"
+}
+# macOS would add files of its own
+mac=; [ "$(uname)" != Darwin ] || mac=--no-xattrs
+COPYFILE_DISABLE=1 tar $mac -cf - -C "$stage" . |
+there 'set -eu
+command -v systemctl >/dev/null || { echo "Epoch needs systemd. Nothing was changed." >&2; exit 1; }
 bin=$HOME/.local/bin
 share=$HOME/.local/share
 systemd=$HOME/.config/systemd/user
@@ -26,11 +41,13 @@ sed -i "s|^Exec=.*|Exec=$bin/epoch|" mobi.wilson.Epoch.desktop
 files="mobi.wilson.Epoch.svg $share/icons/hicolor/scalable/apps/mobi.wilson.Epoch.svg"
 for f in fonts/*; do files="$files
 $f $share/epoch/$f"; done
+# Only from another computer: not every phone has it
+if [ -e libgtk4-layer-shell.so.0 ]; then files="$files
+libgtk4-layer-shell.so.0 $share/epoch/lib/libgtk4-layer-shell.so.0"; fi
 files="$files
 mobi.wilson.Epoch.desktop $share/applications/mobi.wilson.Epoch.desktop
 mobi.wilson.Epoch.Daemon.service $share/dbus-1/services/mobi.wilson.Epoch.Daemon.service
 epochd.service $systemd/epochd.service
-libgtk4-layer-shell.so.0 $share/epoch/lib/libgtk4-layer-shell.so.0
 epoch-ring $bin/epoch-ring
 epoch $bin/epoch
 epochd $bin/epochd"
@@ -71,4 +88,4 @@ trap "rm -rf \"$stage\"" EXIT
 if journalctl --user -u epochd.service --since "-10s" --no-pager 2>/dev/null | grep -q "wake the phone"; then
   echo "WARNING: Epoch runs, but it may not wake the phone from sleep: CAP_WAKE_ALARM is missing." >&2
 fi
-echo "Epoch is installed, and its service runs."'
+echo "Epoch is installed, and its service runs."' "$@"

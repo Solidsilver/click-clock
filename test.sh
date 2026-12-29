@@ -3,18 +3,19 @@
 # test.sh service, or test.sh app: only that.
 set -eu
 cd "$(dirname "$0")"
+features=epochd/look,epoch/look,epoch-ring/look
+sh cargo.sh fetch --locked
+sh cargo.sh build --locked --workspace --features $features --target-dir target/look-build & build=$!
 if [ -z "${1:-}" ]; then
  sh cargo.sh fmt --all --check
  sh cargo.sh clippy --locked --workspace --all-targets --all-features -- -D warnings
  sh cargo.sh test --locked --workspace
 fi
-features=epochd/look,epoch/look,epoch-ring/look
-sh cargo.sh build --workspace --features $features --target-dir target/look-build
+wait $build
 mkdir -p target/look
 in_phone() {
  docker run --rm --security-opt seccomp=unconfined --cap-add WAKE_ALARM -v "$PWD/test:/test:ro" -v "$PWD/pkg/fonts:/fonts:ro" -v "$PWD/target/look:/look" \
  -v "$PWD/target/look-build/debug:/built:ro" -e RUN="$1" epoch-build sh -c '
-apk add --no-progress grim wtype adwaita-icon-theme pulseaudio pulseaudio-utils py3-gobject3 tzdata gsettings-desktop-schemas >/dev/null 2>&1 || exit 1
 cp /usr/share/zoneinfo/America/Los_Angeles /etc/localtime
 export XDG_RUNTIME_DIR=/tmp/run HOME=/tmp/home XDG_CONFIG_HOME=/tmp/home/config XDG_STATE_HOME=/tmp/home/state GSETTINGS_BACKEND=keyfile NO_AT_BRIDGE=1 EPOCH_FONTS=/fonts
 export WLR_BACKENDS=headless WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1 GSK_RENDERER=cairo PYTHONDONTWRITEBYTECODE=1
@@ -25,4 +26,15 @@ export DBUS_SYSTEM_BUS_ADDRESS=$(dbus-daemon --session --fork --print-address)
 timeout 600 dbus-run-session -- phoc -C /test/phoc.ini -E "sh -c \"python3 /test/$RUN.py > /tmp/out 2>&1\"" >/tmp/phoc.log 2>&1
 cat /tmp/out; tail -1 /tmp/out | grep -qx PASSED'
 }
-for run in ${1:-service app}; do in_phone "$run"; done
+# At the same time, each in a container of its own
+for run in ${1:-service app}; do
+ rm -f "target/look/$run.passed"
+ { in_phone "$run" > "target/look/$run.log" 2>&1 && touch "target/look/$run.passed"; } &
+done
+wait
+failed=0
+for run in ${1:-service app}; do
+ echo "== $run"; cat "target/look/$run.log"
+ [ -e "target/look/$run.passed" ] || failed=1
+done
+exit $failed
