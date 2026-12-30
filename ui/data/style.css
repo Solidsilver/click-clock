@@ -69,6 +69,7 @@ window.click-clock.dark {
 
 /* Stopwatch */
 .click-clock .watch { font-size: 62px; }
+.click-clock .watch.long { font-size: 48px; }
 
 /* Ringing */
 window.click-clock.ring { background: #000000; }

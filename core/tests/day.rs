@@ -391,7 +391,8 @@ fn laps() {
     phone.pass(500);
     assert_eq!(phone.state.stopwatch.laps, [61_200, 58_400]);
     assert_eq!(phone.state.stopwatch.lap(&phone.now), 1500);
-    assert_eq!(words::stopwatch(phone.state.stopwatch.total(&phone.now)), "2:01.1");
+    assert_eq!(words::stopwatch(phone.state.stopwatch.total(&phone.now)), "2:01.10");
+    assert_eq!(words::stopwatch(HOUR + 5079), "1:00:05.07");
 }
 
 #[test]

@@ -5,7 +5,7 @@ use crate::{
 };
 use click_clock_ui::{
     adw::prelude::*,
-    core::{Command, Now, State, words},
+    core::{Command, Now, State, time::HOUR, words},
     gtk::{self, accessible::Property},
     paint,
 };
@@ -63,7 +63,7 @@ impl Page {
         let list = column(8);
         list.set_margin_top(16);
         let scroll = parts::scroll(None, &list);
-        let time = label("0:00.0", &["digits", "watch"]);
+        let time = label("0:00.00", &["digits", "watch"]);
         time.set_xalign(0.5);
         time.set_margin_top(18);
         time.set_margin_bottom(10);
@@ -102,6 +102,12 @@ impl Page {
         let watch = &state.stopwatch;
         let (total, runs) = (watch.total(now), watch.since.is_some());
         parts::set(&self.time, &words::stopwatch(total));
+        // Or it would be wider than the phone.
+        if total >= HOUR {
+            self.time.add_css_class("long")
+        } else {
+            self.time.remove_css_class("long")
+        }
         let buttons = Some((runs, total > 0 || runs));
         if self.now.replace(buttons) != buttons {
             self.left.set_visible(total > 0 || runs);
@@ -144,6 +150,7 @@ impl Page {
                 None => row.show(n + 1, "", lap, longest.max(lap), false),
             }
         }
-        if runs { 100 - total % 100 + 2 } else { 60_000 }
+        // Often enough for the last digit to look like it runs, without drawing every frame.
+        if runs { 33 } else { 60_000 }
     }
 }

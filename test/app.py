@@ -1,5 +1,5 @@
 """Uses the app like a thumb would, and takes pictures into target/look."""
-import datetime, os, pathlib, subprocess, time
+import datetime, json, os, pathlib, subprocess, time
 from phone import *
 from finger import Finger
 
@@ -128,4 +128,10 @@ app = App(); shot("snoozed"); tap(315, 60, 1); check("forgotten", not get()["sno
 
 print("Without the service")
 service.end(True); wait(3); shot("gone"); app.end()
+
+print("A stopwatch for hours")
+kept = pathlib.Path(os.environ["XDG_STATE_HOME"], "click-clock/state.json"); old = json.loads(kept.read_text())
+old["stopwatch"] = {"since": None, "before": 45296780, "laps": [44000000]}; kept.write_text(json.dumps(old))
+service = Service(now()); check("it is still there", get()["stopwatch"]["before"] == 45296780, get()["stopwatch"])
+app = App(tab="watch"); shot("watch-long"); app.end(); service.end()
 print("\n" + (f"BAD: {bad}" if bad else "PASSED"))

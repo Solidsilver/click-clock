@@ -108,7 +108,7 @@ fn clock(seconds: i64) -> String {
     if hours > 0 { format!("{hours}:{minutes:02}:{seconds:02}") } else { format!("{minutes}:{seconds:02}") }
 }
 
-/// With tenths.
+/// With hundredths.
 pub fn stopwatch(ms: i64) -> String {
-    format!("{}.{}", clock(ms / SECOND), ms / 100 % 10)
+    format!("{}.{:02}", clock(ms / SECOND), ms / 10 % 100)
 }
